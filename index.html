@@ -25,11 +25,11 @@ html:fullscreen body{min-height:100vh;padding:12px;overflow:auto}html:fullscreen
 <canvas id="game" width="800" height="420" aria-label="像素格斗游戏画面"></canvas>
 <div class="difficulty"><label for="difficulty">电脑难度：</label><select id="difficulty"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option><option value="hell">地狱</option></select></div>
 <div class="controls">
- <div class="panel"><strong>玩家操作</strong><br>A / D：左右移动　W：跳跃　S：下蹲<br>J：普通攻击（连按可连击）　K：能量波（消耗 30 能量）<br>L：按住防御（持续消耗能量）　空格：重新开始</div>
+ <div class="panel"><strong>玩家操作</strong><br>A / D：左右移动　W：跳跃　S：下蹲<br>S + A：向左翻滚　S + D：向右翻滚<br>J：普通攻击（连按可连击）　K：能量波（消耗 30 能量）<br>L：按住防御（持续消耗能量）　空格：重新开始</div>
  <div class="panel"><strong>战斗提示</strong><br>电脑会追击、后撤、跳跃，也会观察你的攻击并尝试格挡。<br>骗出防御后再用 K 技能反击！</div>
 </div>
 <div class="actions"><button id="restart">重新开始</button><button class="secondary" id="pause">暂停</button><button class="secondary" id="fullscreen">进入全屏</button></div>
-<div class="hint">键盘操作：A/D 移动 · W 跳跃 · S 下蹲 · J 连击 · K 能量技能 · L 防御 · 空格重新开始</div>
+<div class="hint">键盘操作：A/D 移动 · W 跳跃 · S 下蹲 · S+A/D 翻滚 · J 连击 · K 能量技能 · L 防御 · 空格重新开始</div>
 </div>
 <script>
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
@@ -44,12 +44,13 @@ let energy=100;
 let specialEffects=[],specialFlash=0;
 const SPECIAL_COST=30;
 function fighter(x,color,dark,facing){
- return {x,y:310,vx:0,vy:0,hp:100,color,dark,facing,onGround:true,attack:0,attackType:'',cooldown:0,flash:0,walk:0,aiWait:35,crouching:false,combo:0,comboTimer:0,guardFlash:0,blocking:false,think:0,mode:'approach',reaction:0};
+ return {x,y:310,vx:0,vy:0,hp:100,color,dark,facing,onGround:true,attack:0,attackType:'',cooldown:0,flash:0,walk:0,aiWait:35,crouching:false,combo:0,comboTimer:0,guardFlash:0,blocking:false,think:0,mode:'approach',reaction:0,rolling:false,rollTimer:0,rollCooldown:0,rollDir:0,rollInputLock:false};
 }
 function reset(){energy=100;specialEffects=[];specialFlash=0;player=fighter(220,'#55c7ff','#2366b4',1);cpu=fighter(580,'#ff6b75','#a83252',-1);particles=[];frame=0;ended=false;paused=false;message='FIGHT!';messageTimer=80;document.getElementById('pause').textContent='暂停';updateBars()}
 function updateBars(){document.getElementById('playerBar').style.width=player.hp+'%';document.getElementById('cpuBar').style.width=cpu.hp+'%';document.getElementById('energyBar').style.width=energy+'%';document.getElementById('energyText').textContent=Math.floor(energy)+'%'}
 function hit(attacker,target,type){
  if(attacker.cooldown>0||attacker.attack>0||ended)return;
+ if(target===player&&player.rolling)return;
  if(attacker===player&&type==='special'){if(energy<SPECIAL_COST){message='能量不足！';messageTimer=30;return;}energy-=SPECIAL_COST;updateBars();}
  attacker.attack=type==='special'?25:16;attacker.attackType=type;attacker.cooldown=type==='special'?65:34;
  const range=type==='special'?112:72;
@@ -88,10 +89,20 @@ function update(){
  player.facing=cpu.x>player.x?1:-1;cpu.facing=player.x>cpu.x?1:-1;
  if(keys.KeyL)energy=Math.max(0,energy-.22);else energy=Math.min(100,energy+.12);
  updateBars();
- player.crouching=!!keys.KeyS&&player.onGround;
- let moving=0;if(!player.crouching&&keys.KeyA)moving=-1;if(!player.crouching&&keys.KeyD)moving=1;
- if(moving){player.vx=moving*3.3}
- if(keys.KeyW&&player.onGround&&!player.crouching){player.vy=-11;player.onGround=false}
+ const rollLeft=keys.KeyS&&keys.KeyA,rollRight=keys.KeyS&&keys.KeyD;
+ if(!rollLeft&&!rollRight)player.rollInputLock=false;
+ if((rollLeft||rollRight)&&!player.rollInputLock&&player.rollCooldown<=0&&!player.rolling){
+   player.rolling=true;player.rollTimer=18;player.rollCooldown=48;player.rollDir=rollRight?1:-1;player.facing=player.rollDir;player.vy=0;player.onGround=true;player.rollInputLock=true;
+   message=rollRight?'向右翻滚！':'向左翻滚！';messageTimer=22;
+ }
+ if(player.rollCooldown>0)player.rollCooldown--;
+ if(player.rolling){player.rollTimer--;player.vx=player.rollDir*7.2;player.crouching=true;if(player.rollTimer<=0)player.rolling=false;}
+ else{
+   player.crouching=!!keys.KeyS&&player.onGround;
+   let moving=0;if(!player.crouching&&keys.KeyA)moving=-1;if(!player.crouching&&keys.KeyD)moving=1;
+   if(moving){player.vx=moving*3.3}
+   if(keys.KeyW&&player.onGround&&!player.crouching){player.vy=-11;player.onGround=false}
+ }
  if(keys.KeyJ)hit(player,cpu,'normal');if(keys.KeyK)hit(player,cpu,'special');
  updateFighter(player);
  // CPU 会观察玩家动作，并在接近、进攻、防御和跳跃之间切换
