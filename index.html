@@ -86,7 +86,7 @@ function updateFighter(f){
 }
 function update(){
  if(paused||ended)return;frame++;
- player.facing=cpu.x>player.x?1:-1;cpu.facing=player.x>cpu.x?1:-1;
+ if(!player.rolling)player.facing=cpu.x>player.x?1:-1;cpu.facing=player.x>cpu.x?1:-1;
  if(keys.KeyL)energy=Math.max(0,energy-.22);else energy=Math.min(100,energy+.12);
  updateBars();
  const rollLeft=keys.KeyS&&keys.KeyA,rollRight=keys.KeyS&&keys.KeyD;
