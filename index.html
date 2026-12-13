@@ -9,7 +9,7 @@
 .wrap{width:min(100%,1000px)}header{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:14px}h1{margin:0;font-size:clamp(25px,5vw,42px);letter-spacing:3px;color:#ffe082}header p{margin:4px 0 0;color:#aeb8d5;font-size:14px}.tag{color:#7ee7c2;border:1px solid #386e69;padding:6px 10px;border-radius:99px;font-size:12px}
 .hud{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-bottom:10px}.fighter-name{font-weight:800;margin-bottom:6px}.right{text-align:right}.bar{height:18px;background:#30364e;border:2px solid #d9e0f5;padding:2px;transform:skewX(-8deg)}.fill{height:100%;width:100%;background:#69e59c;transition:width .15s}.enemy .fill{background:#ff667c}.round{font-weight:900;color:#ffe082;letter-spacing:2px}
 canvas{display:block;width:100%;height:auto;border:4px solid #d9e0f5;border-radius:8px;background:#18213c;image-rendering:pixelated;image-rendering:crisp-edges;box-shadow:0 14px 40px #0008}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.panel{background:#1a2037;border:1px solid #343d5c;border-radius:10px;padding:12px 14px;color:#d8def2;font-size:14px;line-height:1.8}.panel strong{color:#ffe082}.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}button{border:0;border-radius:8px;padding:11px 18px;font-weight:800;cursor:pointer;background:#ffe082;color:#242033}button.secondary{background:#333d5e;color:#fff}.hint{text-align:center;color:#98a5c6;font-size:12px;margin-top:12px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.panel{background:#1a2037;border:1px solid #343d5c;border-radius:10px;padding:12px 14px;color:#d8def2;font-size:14px;line-height:1.8}.panel strong{color:#ffe082}.difficulty{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0;color:#d8def2;font-size:14px}.difficulty select{background:#333d5e;color:#fff;border:1px solid #657296;border-radius:7px;padding:8px 12px;font-weight:700}.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}button{border:0;border-radius:8px;padding:11px 18px;font-weight:800;cursor:pointer;background:#ffe082;color:#242033}button.secondary{background:#333d5e;color:#fff}.hint{text-align:center;color:#98a5c6;font-size:12px;margin-top:12px}
 @media(max-width:600px){.controls{grid-template-columns:1fr}.hud{gap:7px}.round{font-size:12px}}
 </style>
 </head>
@@ -22,7 +22,7 @@ canvas{display:block;width:100%;height:auto;border:4px solid #d9e0f5;border-radi
  <div class="enemy"><div class="fighter-name right">CPU · RED</div><div class="bar"><div id="cpuBar" class="fill"></div></div></div>
 </section>
 <canvas id="game" width="800" height="420" aria-label="像素格斗游戏画面"></canvas>
-<div class="controls">
+<div class="difficulty"><label for="difficulty">电脑难度：</label><select id="difficulty"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option><option value="hell">地狱</option></select></div>\n<div class="controls">
  <div class="panel"><strong>玩家操作</strong><br>A / D：左右移动　W：跳跃　S：下蹲<br>J：普通攻击（连按可连击）　K：能量技能<br>L：按住防御　空格：重新开始</div>
  <div class="panel"><strong>战斗提示</strong><br>电脑会追击、后撤、跳跃，也会观察你的攻击并尝试格挡。<br>骗出防御后再用 K 技能反击！</div>
 </div>
@@ -32,7 +32,7 @@ canvas{display:block;width:100%;height:auto;border:4px solid #d9e0f5;border-radi
 <script>
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 ctx.imageSmoothingEnabled=false;
-const keys={};
+const keys={};\nconst difficultySettings={easy:{thinkMin:22,thinkMax:34,guard:.28,retreat:.12,approach:1.55,attackSpecial:.16,jump:.08},normal:{thinkMin:10,thinkMax:22,guard:.72,retreat:.24,approach:2.0,attackSpecial:.35,jump:.18},hard:{thinkMin:7,thinkMax:14,guard:.86,retreat:.34,approach:2.65,attackSpecial:.48,jump:.27},hell:{thinkMin:4,thinkMax:9,guard:.95,retreat:.42,approach:3.15,attackSpecial:.62,jump:.34}};\nlet difficulty='normal';\nconst difficultySelect=document.getElementById('difficulty');\ndifficultySelect.addEventListener('change',()=>{difficulty=difficultySelect.value;message='难度：'+({easy:'简单',normal:'普通',hard:'困难',hell:'地狱'}[difficulty]);messageTimer=55;});
 let player,cpu,particles,frame,ended,paused, message, messageTimer;
 function fighter(x,color,dark,facing){
  return {x,y:310,vx:0,vy:0,hp:100,color,dark,facing,onGround:true,attack:0,attackType:'',cooldown:0,flash:0,walk:0,aiWait:35,crouching:false,combo:0,comboTimer:0,guardFlash:0,blocking:false,think:0,mode:'approach',reaction:0};
@@ -74,22 +74,22 @@ function update(){
  const playerThreat=player.attack>0&&dist<105;
  if(cpu.aiWait<=0){
    cpu.blocking=false;
-   if(playerThreat&&Math.random()<.72){
+   const ai=difficultySettings[difficulty];\n   if(playerThreat&&Math.random()<ai.guard){
      cpu.mode='guard';cpu.blocking=true;cpu.vx=-dir*.35;
    }else if(dist>125){
-     cpu.mode='approach';cpu.vx=dir*(2.0+Math.random()*.65);
-     if(player.y<250&&cpu.onGround&&Math.random()<.22){cpu.vy=-9;cpu.onGround=false}
-   }else if(dist<58&&Math.random()<.24){
+     cpu.mode='approach';cpu.vx=dir*(ai.approach+Math.random()*.45);
+     if(player.y<250&&cpu.onGround&&Math.random()<ai.jump){cpu.vy=-9;cpu.onGround=false}
+   }else if(dist<58&&Math.random()<ai.retreat){
      cpu.mode='retreat';cpu.vx=-dir*2.2;
    }else if(dist<105){
      cpu.mode='attack';
-     if(Math.random()<.35)hit(cpu,player,'special');
+     if(Math.random()<ai.attackSpecial)hit(cpu,player,'special');
      else hit(cpu,player,'normal');
    }else{
-     cpu.mode='approach';cpu.vx=dir*1.35;
-     if(cpu.onGround&&Math.random()<.18){cpu.vy=-9;cpu.onGround=false}
+     cpu.mode='approach';cpu.vx=dir*(ai.approach*.68);
+     if(cpu.onGround&&Math.random()<ai.jump){cpu.vy=-9;cpu.onGround=false}
    }
-   cpu.aiWait=10+Math.floor(Math.random()*13);
+   cpu.aiWait=ai.thinkMin+Math.floor(Math.random()*(ai.thinkMax-ai.thinkMin+1));
  }
  if(cpu.mode==='guard'&&cpu.aiWait>0&&playerThreat)cpu.blocking=true;
  if(cpu.blocking&&cpu.onGround)cpu.vx*=.7;
