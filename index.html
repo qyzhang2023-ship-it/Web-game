@@ -25,11 +25,11 @@ html:fullscreen body{min-height:100vh;padding:12px;overflow:auto}html:fullscreen
 <canvas id="game" width="800" height="420" aria-label="像素格斗游戏画面"></canvas>
 <div class="difficulty"><label for="difficulty">电脑难度：</label><select id="difficulty"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option><option value="hell">地狱</option></select></div>
 <div class="controls">
- <div class="panel"><strong>玩家操作</strong><br>A / D：左右移动　W：跳跃　S：下蹲<br>S + A：向左翻滚　S + D：向右翻滚<br>J：普通攻击（连按可连击）　K：能量波（消耗 30 能量）<br>L：按住防御（持续消耗能量）　空格：重新开始</div>
+ <div class="panel"><strong>玩家操作</strong><br>A / D：左右移动　W：跳跃　S：下蹲<br>S + A：向左翻滚　S + D：向右翻滚<br>J：手部攻击（连按可连击）　I：脚踢　K：能量波（消耗 30 能量）<br>L：按住防御（持续消耗能量）　空格：重新开始</div>
  <div class="panel"><strong>战斗提示</strong><br>电脑会追击、后撤、跳跃，也会观察你的攻击并尝试格挡。<br>骗出防御后再用 K 技能反击！</div>
 </div>
 <div class="actions"><button id="restart">重新开始</button><button class="secondary" id="pause">暂停</button><button class="secondary" id="fullscreen">进入全屏</button></div>
-<div class="hint">键盘操作：A/D 移动 · W 跳跃 · S 下蹲 · S+A/D 翻滚 · J 连击 · K 能量技能 · L 防御 · 空格重新开始</div>
+<div class="hint">键盘操作：A/D 移动 · W 跳跃 · S 下蹲 · S+A/D 翻滚 · J 手攻 · I 脚踢 · K 能量技能 · L 防御 · 空格重新开始</div>
 </div>
 <script>
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
@@ -50,11 +50,13 @@ function reset(){energy=100;specialEffects=[];specialFlash=0;player=fighter(220,
 function updateBars(){document.getElementById('playerBar').style.width=player.hp+'%';document.getElementById('cpuBar').style.width=cpu.hp+'%';document.getElementById('energyBar').style.width=energy+'%';document.getElementById('energyText').textContent=Math.floor(energy)+'%'}
 function hit(attacker,target,type){
  if(attacker.cooldown>0||attacker.attack>0||ended)return;
- if(target===player&&player.rolling)return;
+ if(target.rolling)return;
  if(attacker===player&&type==='special'){if(energy<SPECIAL_COST){message='能量不足！';messageTimer=30;return;}energy-=SPECIAL_COST;updateBars();}
- attacker.attack=type==='special'?25:16;attacker.attackType=type;attacker.cooldown=type==='special'?65:34;
- const range=type==='special'?112:72;
- const connected=Math.abs(attacker.x-target.x)<range && Math.sign(target.x-attacker.x)===attacker.facing;
+ attacker.attack=type==='special'?25:(type==='kick'?19:16);attacker.attackType=type;attacker.cooldown=type==='special'?65:(type==='kick'?42:34);
+ const range=type==='special'?112:(type==='kick'?86:72);
+ const inRange=Math.abs(attacker.x-target.x)<range && Math.sign(target.x-attacker.x)===attacker.facing;
+ const evaded=target.rolling||(type==='normal'&&target.crouching);
+ const connected=inRange&&!evaded;
  if(type==='special'){
    const startX=attacker.x+attacker.facing*30;
    const endX=connected?target.x:Math.max(20,Math.min(780,attacker.x+attacker.facing*190));
@@ -64,10 +66,10 @@ function hit(attacker,target,type){
  }
  if(connected){
    const guarding=target.onGround&&(target===player?(keys.KeyL&&energy>0):target.blocking);
-   let damage=type==='special'?16:9;
+   let damage=type==='special'?16:(type==='kick'?11:9);
    if(attacker===player&&type==='normal'){attacker.combo=attacker.comboTimer>0?Math.min(3,attacker.combo+1):1;attacker.comboTimer=85;damage=[0,9,12,15][attacker.combo];}
    if(guarding){damage=Math.max(1,Math.ceil(damage*.2));target.guardFlash=18;message='BLOCK!';messageTimer=22;}
-   target.hp=Math.max(0,target.hp-damage);target.flash=guarding?0:12;if(!guarding)target.vx=attacker.facing*(type==='special'?7:4);
+   target.hp=Math.max(0,target.hp-damage);target.flash=guarding?0:12;if(!guarding)target.vx=attacker.facing*(type==='special'?7:(type==='kick'?5:4));
    if(guarding){
      for(let i=0;i<14;i++){const a=Math.random()*Math.PI*2,speed=2+Math.random()*5;particles.push({x:target.x+Math.cos(a)*17,y:target.y-55+Math.sin(a)*22,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:12+Math.random()*10,color:i%2?'#8deaff':'#fff2a6',size:3+Math.random()*4});}
      message='BLOCK!';messageTimer=22;
@@ -111,7 +113,7 @@ function update(){
    if(moving){player.vx=moving*3.3}
    if(keys.KeyW&&player.onGround&&!player.crouching){player.vy=-11;player.onGround=false}
  }
- if(keys.KeyJ)hit(player,cpu,'normal');if(keys.KeyK)hit(player,cpu,'special');
+ if(keys.KeyJ)hit(player,cpu,'normal');if(keys.KeyI)hit(player,cpu,'kick');if(keys.KeyK)hit(player,cpu,'special');
  updateFighter(player);
  // CPU 会观察玩家动作，并在接近、进攻、防御和跳跃之间切换
  cpu.aiWait--;
@@ -130,6 +132,7 @@ function update(){
    }else if(dist<105){
      cpu.mode='attack';
      if(Math.random()<ai.attackSpecial)hit(cpu,player,'special');
+     else if(Math.random()<.38)hit(cpu,player,'kick');
      else hit(cpu,player,'normal');
    }else{
      cpu.mode='approach';cpu.vx=dir*(ai.approach*.68);
@@ -194,6 +197,7 @@ function drawFighter(f){
  rect(-14,-91,29,27,'#f1bd91');rect(-17,-96,34,11,dark);rect(-14,-100,10,8,dark);rect(7,-84,4,4,'#202033');
  rect(12,-62,13,10,main);rect(20,-66,15,12,'#f4d28a');
  if(f.attack>0){
+   if(f.attackType==='kick'){rect(9,-31,24,12,dark);rect(27,-34,30,13,main);rect(52,-36,18,12,'#f4d28a');}
    const reach=f.attackType==='special'?62:43;
    rect(25,-61,reach,12,f.attackType==='special'?'#ffe082':'#f4d28a');
    if(f.attackType==='special'){ctx.globalAlpha=.45;rect(35,-76,reach,42,'#ffe082');ctx.globalAlpha=1}
