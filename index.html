@@ -23,11 +23,11 @@ canvas{display:block;width:100%;height:auto;border:4px solid #d9e0f5;border-radi
 </section>
 <canvas id="game" width="800" height="420" aria-label="像素格斗游戏画面"></canvas>
 <div class="controls">
- <div class="panel"><strong>玩家操作</strong><br>← →：左右移动　↑：跳跃<br>J：普通攻击　K：能量技能</div>
+ <div class="panel"><strong>玩家操作</strong><br>A / D：左右移动　W：跳跃　S：下蹲<br>J：普通攻击　K：能量技能　空格：重新开始</div>
  <div class="panel"><strong>战斗提示</strong><br>靠近对手再攻击更容易命中。<br>留意电脑的动作，抓住反击机会！</div>
 </div>
 <div class="actions"><button id="restart">重新开始</button><button class="secondary" id="pause">暂停</button></div>
-<div class="hint">建议使用电脑键盘游玩 · 点击游戏页面后按键 · 这是可修改的入门原型</div>
+<div class="hint">键盘操作：A 左移 · D 右移 · W 跳跃 · S 下蹲 · J 普攻 · K 能量技能 · 空格重新开始</div>
 </div>
 <script>
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
@@ -58,9 +58,10 @@ function updateFighter(f){
 function update(){
  if(paused||ended)return;frame++;
  player.facing=cpu.x>player.x?1:-1;cpu.facing=player.x>cpu.x?1:-1;
- let moving=0;if(keys.ArrowLeft)moving=-1;if(keys.ArrowRight)moving=1;
+ player.crouching=!!keys.KeyS&&player.onGround;
+ let moving=0;if(!player.crouching&&keys.KeyA)moving=-1;if(!player.crouching&&keys.KeyD)moving=1;
  if(moving){player.vx=moving*3.3}
- if(keys.ArrowUp&&player.onGround){player.vy=-11;player.onGround=false}
+ if(keys.KeyW&&player.onGround&&!player.crouching){player.vy=-11;player.onGround=false}
  if(keys.KeyJ)hit(player,cpu,'normal');if(keys.KeyK)hit(player,cpu,'special');
  updateFighter(player);
  cpu.aiWait--;
@@ -87,7 +88,7 @@ function drawBackground(){
 }
 function drawFighter(f){
  const x=Math.round(f.x),y=Math.round(f.y),flip=f.facing<0;
- ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);
+ ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);if(f.crouching)ctx.scale(1,.75);
  const hurt=f.flash>0,main=hurt?'#ffffff':f.color,dark=f.dark;
  ctx.globalAlpha=.28;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,7,28,7,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
  rect(-17,-28,13,29,dark);rect(4,-28,13,29,dark);rect(-20,-3,17,7,main);rect(3,-3,20,7,main);
@@ -109,7 +110,7 @@ function draw(){
  if(ended){ctx.fillStyle='#10142688';ctx.fillRect(0,0,800,420);ctx.textAlign='center';ctx.font='bold 38px monospace';ctx.fillStyle='#ffe082';ctx.fillText(message,400,205);ctx.font='18px monospace';ctx.fillStyle='white';ctx.fillText('点击“重新开始”再战一局',400,245)}
 }
 function loop(){update();draw();requestAnimationFrame(loop)}
-window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code))e.preventDefault();keys[e.code]=true});
+window.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)reset();return;}keys[e.code]=true});
 window.addEventListener('keyup',e=>keys[e.code]=false);
 document.getElementById('restart').onclick=reset;
 document.getElementById('pause').onclick=()=>{if(!ended){paused=!paused;document.getElementById('pause').textContent=paused?'继续':'暂停'}};
