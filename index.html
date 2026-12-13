@@ -44,7 +44,7 @@ let energy=100;
 let specialEffects=[],specialFlash=0;
 const SPECIAL_COST=30;
 function fighter(x,color,dark,facing){
- return {x,y:310,vx:0,vy:0,hp:100,color,dark,facing,onGround:true,attack:0,attackType:'',cooldown:0,flash:0,walk:0,aiWait:35,crouching:false,combo:0,comboTimer:0,guardFlash:0,blocking:false,think:0,mode:'approach',reaction:0,rolling:false,rollTimer:0,rollCooldown:0,rollDir:0,rollInputLock:false};
+ return {x,y:310,vx:0,vy:0,hp:100,color,dark,facing,onGround:true,attack:0,attackType:'',cooldown:0,flash:0,walk:0,aiWait:35,crouching:false,combo:0,comboTimer:0,guardFlash:0,blocking:false,think:0,mode:'approach',reaction:0,rolling:false,rollTimer:0,rollDuration:22,rollProgress:0,rollCooldown:0,rollDir:0,rollInputLock:false};
 }
 function reset(){energy=100;specialEffects=[];specialFlash=0;player=fighter(220,'#55c7ff','#2366b4',1);cpu=fighter(580,'#ff6b75','#a83252',-1);particles=[];frame=0;ended=false;paused=false;message='FIGHT!';messageTimer=80;document.getElementById('pause').textContent='暂停';updateBars()}
 function updateBars(){document.getElementById('playerBar').style.width=player.hp+'%';document.getElementById('cpuBar').style.width=cpu.hp+'%';document.getElementById('energyBar').style.width=energy+'%';document.getElementById('energyText').textContent=Math.floor(energy)+'%'}
@@ -92,11 +92,19 @@ function update(){
  const rollLeft=keys.KeyS&&keys.KeyA,rollRight=keys.KeyS&&keys.KeyD;
  if(!rollLeft&&!rollRight)player.rollInputLock=false;
  if((rollLeft||rollRight)&&!player.rollInputLock&&player.rollCooldown<=0&&!player.rolling){
-   player.rolling=true;player.rollTimer=18;player.rollCooldown=48;player.rollDir=rollRight?1:-1;player.facing=player.rollDir;player.vy=0;player.onGround=true;player.rollInputLock=true;
-   message=rollRight?'向右翻滚！':'向左翻滚！';messageTimer=22;
+   player.rolling=true;player.rollDuration=22;player.rollTimer=player.rollDuration;player.rollProgress=0;player.rollCooldown=54;player.rollDir=rollRight?1:-1;player.facing=player.rollDir;player.vy=0;player.onGround=true;player.vx=player.rollDir*3;player.rollInputLock=true;
+   for(let i=0;i<7;i++)particles.push({x:player.x-player.rollDir*(8+i*5),y:306+Math.random()*5,vx:-player.rollDir*(1+Math.random()*2),vy:-Math.random()*1.8,life:13+Math.random()*8,color:i%2?'#b6c4d9':'#e2c99a',size:3+Math.random()*4});
+   message=rollRight?'向右翻滚！':'向左翻滚！';messageTimer=18;
  }
  if(player.rollCooldown>0)player.rollCooldown--;
- if(player.rolling){player.rollTimer--;player.vx=player.rollDir*7.2;player.crouching=true;if(player.rollTimer<=0)player.rolling=false;}
+ if(player.rolling){
+   player.rollProgress=1-player.rollTimer/player.rollDuration;
+   player.vx=player.rollDir*(4.2+Math.sin(player.rollProgress*Math.PI)*4.6);
+   player.crouching=false;
+   if(frame%3===0){particles.push({x:player.x-player.rollDir*13,y:304+Math.random()*7,vx:-player.rollDir*(1+Math.random()*1.5),vy:-Math.random()*1.5,life:10+Math.random()*8,color:Math.random()<.5?'#b6c4d9':'#d7bd91',size:3+Math.random()*4});}
+   player.rollTimer--;
+   if(player.rollTimer<=0){player.rolling=false;player.rollProgress=1;player.vx=player.rollDir*2.4;}
+ }
  else{
    player.crouching=!!keys.KeyS&&player.onGround;
    let moving=0;if(!player.crouching&&keys.KeyA)moving=-1;if(!player.crouching&&keys.KeyD)moving=1;
@@ -170,7 +178,14 @@ function drawBackground(){
 }
 function drawFighter(f){
  const x=Math.round(f.x),y=Math.round(f.y),flip=f.facing<0;
- ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);if(f.crouching)ctx.scale(1,.75);
+ ctx.save();ctx.translate(x,y);
+ if(f.rolling){
+   const squash=1-Math.sin(f.rollProgress*Math.PI)*.16;
+   ctx.save();ctx.globalAlpha=.18;ctx.fillStyle=f.color;ctx.translate(-f.rollDir*13,-43);ctx.rotate(f.rollDir*.45);ctx.scale(.88,.82);ctx.fillRect(-17,-96,38,96);ctx.restore();
+   if(flip)ctx.scale(-1,1);
+   ctx.translate(0,-48);ctx.rotate(f.rollDir*f.rollProgress*Math.PI*2);ctx.translate(0,48);
+   ctx.scale(1,squash);
+ }else{if(flip)ctx.scale(-1,1);if(f.crouching)ctx.scale(1,.75);}
  const hurt=f.flash>0,main=hurt?'#ffffff':f.color,dark=f.dark;
  if(f.guardFlash>0){ctx.globalAlpha=.55;ctx.fillStyle='#8deaff';ctx.fillRect(17,-91,12,68);ctx.globalAlpha=1;}
  ctx.globalAlpha=.28;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,7,28,7,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
