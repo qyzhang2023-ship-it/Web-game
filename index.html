@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIXEL FIGHTER - 像素格斗</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101426;color:#f5f3ff;font-family:system-ui,"Microsoft YaHei",sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
+.wrap{width:min(100%,1000px)}header{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:14px}h1{margin:0;font-size:clamp(25px,5vw,42px);letter-spacing:3px;color:#ffe082}header p{margin:4px 0 0;color:#aeb8d5;font-size:14px}.tag{color:#7ee7c2;border:1px solid #386e69;padding:6px 10px;border-radius:99px;font-size:12px}
+.hud{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-bottom:10px}.fighter-name{font-weight:800;margin-bottom:6px}.right{text-align:right}.bar{height:18px;background:#30364e;border:2px solid #d9e0f5;padding:2px;transform:skewX(-8deg)}.fill{height:100%;width:100%;background:#69e59c;transition:width .15s}.enemy .fill{background:#ff667c}.round{font-weight:900;color:#ffe082;letter-spacing:2px}
+canvas{display:block;width:100%;height:auto;border:4px solid #d9e0f5;border-radius:8px;background:#18213c;image-rendering:pixelated;image-rendering:crisp-edges;box-shadow:0 14px 40px #0008}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.panel{background:#1a2037;border:1px solid #343d5c;border-radius:10px;padding:12px 14px;color:#d8def2;font-size:14px;line-height:1.8}.panel strong{color:#ffe082}.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}button{border:0;border-radius:8px;padding:11px 18px;font-weight:800;cursor:pointer;background:#ffe082;color:#242033}button.secondary{background:#333d5e;color:#fff}.hint{text-align:center;color:#98a5c6;font-size:12px;margin-top:12px}
+@media(max-width:600px){.controls{grid-template-columns:1fr}.hud{gap:7px}.round{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1>PIXEL FIGHTER</h1><p>像素格斗 · 训练场</p></div><span class="tag">第 01 版 · VS CPU</span></header>
+<section class="hud">
+ <div><div class="fighter-name">PLAYER 1 · BLUE</div><div class="bar"><div id="playerBar" class="fill"></div></div></div>
+ <div class="round">ROUND 01</div>
+ <div class="enemy"><div class="fighter-name right">CPU · RED</div><div class="bar"><div id="cpuBar" class="fill"></div></div></div>
+</section>
+<canvas id="game" width="800" height="420" aria-label="像素格斗游戏画面"></canvas>
+<div class="controls">
+ <div class="panel"><strong>玩家操作</strong><br>← →：左右移动　↑：跳跃<br>J：普通攻击　K：能量技能</div>
+ <div class="panel"><strong>战斗提示</strong><br>靠近对手再攻击更容易命中。<br>留意电脑的动作，抓住反击机会！</div>
+</div>
+<div class="actions"><button id="restart">重新开始</button><button class="secondary" id="pause">暂停</button></div>
+<div class="hint">建议使用电脑键盘游玩 · 点击游戏页面后按键 · 这是可修改的入门原型</div>
+</div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const keys={};
+let player,cpu,particles,frame,ended,paused, message, messageTimer;
+function fighter(x,color,dark,facing){
+ return {x,y:310,vx:0,vy:0,hp:100,color,dark,facing,onGround:true,attack:0,attackType:'',cooldown:0,flash:0,walk:0,aiWait:35};
+}
+function reset(){player=fighter(220,'#55c7ff','#2366b4',1);cpu=fighter(580,'#ff6b75','#a83252',-1);particles=[];frame=0;ended=false;paused=false;message='FIGHT!';messageTimer=80;document.getElementById('pause').textContent='暂停';updateBars()}
+function updateBars(){document.getElementById('playerBar').style.width=player.hp+'%';document.getElementById('cpuBar').style.width=cpu.hp+'%'}
+function hit(attacker,target,type){
+ if(attacker.cooldown>0||attacker.attack>0||ended)return;
+ attacker.attack=type==='special'?25:16;attacker.attackType=type;attacker.cooldown=type==='special'?65:34;
+ const range=type==='special'?112:72;
+ if(Math.abs(attacker.x-target.x)<range && Math.sign(target.x-attacker.x)===attacker.facing){
+   target.hp=Math.max(0,target.hp-(type==='special'?16:9));target.flash=12;target.vx=attacker.facing*(type==='special'?7:4);
+   for(let i=0;i<9;i++)particles.push({x:target.x,y:270+Math.random()*50,vx:(Math.random()-.5)*6,vy:(Math.random()-.8)*-5,life:18,color:type==='special'?'#ffe082':'#ffffff'});
+   message=type==='special'?'SPECIAL HIT!':'HIT!';messageTimer=24;updateBars();
+   if(target.hp<=0){ended=true;message=attacker===player?'YOU WIN!':'CPU WINS!';messageTimer=9999}
+ }
+}
+function updateFighter(f){
+ f.x+=f.vx;f.vx*=.78;f.y+=f.vy;f.vy+=.65;
+ if(f.y>=310){f.y=310;f.vy=0;f.onGround=true}
+ f.x=Math.max(45,Math.min(755,f.x));if(f.cooldown>0)f.cooldown--;if(f.attack>0)f.attack--;if(f.flash>0)f.flash--;f.walk+=Math.abs(f.vx)*.12;
+}
+function update(){
+ if(paused||ended)return;frame++;
+ player.facing=cpu.x>player.x?1:-1;cpu.facing=player.x>cpu.x?1:-1;
+ let moving=0;if(keys.ArrowLeft)moving=-1;if(keys.ArrowRight)moving=1;
+ if(moving){player.vx=moving*3.3}
+ if(keys.ArrowUp&&player.onGround){player.vy=-11;player.onGround=false}
+ if(keys.KeyJ)hit(player,cpu,'normal');if(keys.KeyK)hit(player,cpu,'special');
+ updateFighter(player);
+ cpu.aiWait--;
+ const dist=Math.abs(player.x-cpu.x),dir=Math.sign(player.x-cpu.x);
+ if(cpu.aiWait<=0){
+   if(dist>85){cpu.vx=dir*1.8}
+   else if(Math.random()<.62){hit(cpu,player,Math.random()<.23?'special':'normal')}
+   else if(cpu.onGround&&Math.random()<.35){cpu.vy=-9;cpu.onGround=false}
+   cpu.aiWait=24+Math.floor(Math.random()*22);
+ }
+ updateFighter(cpu);
+ particles=particles.filter(p=>p.life-->0);particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.2});
+ if(messageTimer>0)messageTimer--;
+}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function drawBackground(){
+ const g=ctx.createLinearGradient(0,0,0,420);g.addColorStop(0,'#202b50');g.addColorStop(1,'#68476b');ctx.fillStyle=g;ctx.fillRect(0,0,800,420);
+ rect(640,55,48,48,'#ffe7a3');rect(648,47,48,48,'#202b50');
+ for(let i=0;i<35;i++){let x=(i*97)%800,y=(i*43)%170;rect(x,y,3,3,'#dce8ff')}
+ for(let i=0;i<13;i++){let x=i*68-10,h=75+(i*37)%85;rect(x,270-h,48,h,'#293653');for(let j=0;j<3;j++)for(let k=0;k<4;k++)if((i+j+k)%3)rect(x+8+j*12,280-h+k*17,4,6,'#e8bd79')}
+ rect(0,310,800,110,'#26334a');rect(0,310,800,5,'#f5c66a');
+ for(let i=0;i<800;i+=32){rect(i,350,16,2,'#3e5069')}
+ rect(0,405,800,15,'#151d31');
+}
+function drawFighter(f){
+ const x=Math.round(f.x),y=Math.round(f.y),flip=f.facing<0;
+ ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);
+ const hurt=f.flash>0,main=hurt?'#ffffff':f.color,dark=f.dark;
+ ctx.globalAlpha=.28;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,7,28,7,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+ rect(-17,-28,13,29,dark);rect(4,-28,13,29,dark);rect(-20,-3,17,7,main);rect(3,-3,20,7,main);
+ rect(-18,-66,38,40,main);rect(-23,-62,48,12,dark);rect(-18,-36,38,7,'#f4d28a');
+ rect(-14,-91,29,27,'#f1bd91');rect(-17,-96,34,11,dark);rect(-14,-100,10,8,dark);rect(7,-84,4,4,'#202033');
+ rect(12,-62,13,10,main);rect(20,-66,15,12,'#f4d28a');
+ if(f.attack>0){
+   const reach=f.attackType==='special'?62:43;
+   rect(25,-61,reach,12,f.attackType==='special'?'#ffe082':'#f4d28a');
+   if(f.attackType==='special'){ctx.globalAlpha=.45;rect(35,-76,reach,42,'#ffe082');ctx.globalAlpha=1}
+ }else{rect(17,-57,12,20,main);rect(21,-42,14,9,'#f4d28a')}
+ ctx.restore();
+}
+function draw(){
+ drawBackground();drawFighter(player);drawFighter(cpu);
+ particles.forEach(p=>rect(p.x,p.y,5,5,p.color));
+ if(messageTimer>0){ctx.textAlign='center';ctx.font='bold 32px monospace';ctx.lineWidth=5;ctx.strokeStyle='#202033';ctx.strokeText(message,400,90);ctx.fillStyle='#ffe082';ctx.fillText(message,400,90)}
+ if(paused){ctx.fillStyle='#101426aa';ctx.fillRect(0,0,800,420);ctx.textAlign='center';ctx.font='bold 36px monospace';ctx.fillStyle='white';ctx.fillText('PAUSED',400,215)}
+ if(ended){ctx.fillStyle='#10142688';ctx.fillRect(0,0,800,420);ctx.textAlign='center';ctx.font='bold 38px monospace';ctx.fillStyle='#ffe082';ctx.fillText(message,400,205);ctx.font='18px monospace';ctx.fillStyle='white';ctx.fillText('点击“重新开始”再战一局',400,245)}
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code))e.preventDefault();keys[e.code]=true});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+document.getElementById('restart').onclick=reset;
+document.getElementById('pause').onclick=()=>{if(!ended){paused=!paused;document.getElementById('pause').textContent=paused?'继续':'暂停'}};
+reset();loop();
+</script>
+</body></html>
