@@ -308,6 +308,55 @@ function drawFighter(f){
  ctx.globalAlpha=.32;ctx.fillStyle='#fff2d5';ctx.fillRect(-13,-93,3,17);ctx.fillRect(-7,-75,12,2);
  ctx.globalAlpha=.42;ctx.fillStyle='#3b2938';ctx.fillRect(-5,-77,12,3);ctx.fillRect(-7,-68,13,3);
  ctx.globalAlpha=1;
+ // 真人化细节：柔和的人体轮廓、皮肤层次和自然肌肉转折
+ const skin=ctx.createLinearGradient(-13,-96,15,-70);
+ skin.addColorStop(0,'#ffe5c9');skin.addColorStop(.38,'#e7b18e');skin.addColorStop(.76,'#c9876e');skin.addColorStop(1,'#754b4d');
+ ctx.fillStyle=skin;ctx.beginPath();
+ ctx.moveTo(-12,-94);ctx.quadraticCurveTo(-15,-89,-13,-79);
+ ctx.quadraticCurveTo(-12,-71,-4,-68);ctx.quadraticCurveTo(5,-65,12,-72);
+ ctx.quadraticCurveTo(17,-79,14,-91);ctx.quadraticCurveTo(10,-99,-1,-98);
+ ctx.quadraticCurveTo(-9,-99,-12,-94);ctx.fill();
+ // 颧骨、眼窝与下颌阴影
+ const cheek=ctx.createRadialGradient(5,-80,1,7,-79,9);
+ cheek.addColorStop(0,'#f6c5a3');cheek.addColorStop(1,'#b87867');
+ ctx.globalAlpha=.58;ctx.fillStyle=cheek;ctx.beginPath();ctx.ellipse(7,-79,7,5,-.12,0,Math.PI*2);ctx.fill();
+ ctx.globalAlpha=.55;ctx.fillStyle='#80504d';ctx.beginPath();ctx.moveTo(-10,-76);ctx.quadraticCurveTo(-2,-68,9,-74);ctx.quadraticCurveTo(2,-69,-6,-73);ctx.fill();
+ // 眼白、虹膜、瞳孔和眉毛，增强真实表情
+ ctx.globalAlpha=1;ctx.fillStyle='#fff0dd';ctx.beginPath();ctx.ellipse(9,-87,3.8,1.8,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#6c4938';ctx.beginPath();ctx.arc(10,-87,1.35,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#171a25';ctx.beginPath();ctx.arc(10.5,-87,0.7,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#49302f';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(5,-90);ctx.quadraticCurveTo(9,-92,13,-90);ctx.stroke();
+ // 鼻梁侧面与鼻尖高光、自然嘴唇
+ ctx.strokeStyle='#b97965';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(12,-85);ctx.quadraticCurveTo(14,-81,16,-80);ctx.stroke();
+ ctx.strokeStyle='#ffe0c3';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(12,-85);ctx.lineTo(13,-81);ctx.stroke();
+ ctx.strokeStyle='#874b4c';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(7,-75);ctx.quadraticCurveTo(11,-73,15,-75);ctx.stroke();
+ ctx.strokeStyle='#f4b69d';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(8,-74);ctx.quadraticCurveTo(11,-73,14,-74);ctx.stroke();
+ // 胸肌使用椭圆渐变而非方块高光，形成自然肌肉弧面
+ const muscle=(cx,cy,rx,ry,light,mid,shadow)=>{
+   const g=ctx.createRadialGradient(cx-rx*.32,cy-ry*.42,1,cx,cy,Math.max(rx,ry));
+   g.addColorStop(0,light);g.addColorStop(.48,mid);g.addColorStop(1,shadow);
+   ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.fill();
+ };
+ muscle(-8,-59,10,6,'#e4f6ff',main,dark);
+ muscle(8,-59,10,6,'#d9efff',main,dark);
+ // 肱二头肌和前臂的圆弧体积
+ muscle(-21,-59,5,8,'#fff0d0',main,dark);
+ muscle(20,-56,6,9,'#fff0d0',main,dark);
+ // 腿部肌肉弧面与膝盖明暗
+ muscle(-9,-18,5,10,'#fff0d0',main,dark);
+ muscle(10,-18,5,10,'#fff0d0',main,dark);
+ ctx.globalAlpha=.5;ctx.strokeStyle='#f4d7b4';ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(-12,-27);ctx.quadraticCurveTo(-8,-24,-5,-27);
+ ctx.moveTo(7,-27);ctx.quadraticCurveTo(11,-24,14,-27);ctx.stroke();
+ // 发际线、耳廓和鬓角，弱化积木式头部观感
+ ctx.globalAlpha=1;ctx.strokeStyle='#29243a';ctx.lineWidth=2.2;
+ ctx.beginPath();ctx.moveTo(-14,-95);ctx.quadraticCurveTo(-5,-101,5,-97);ctx.stroke();
+ ctx.strokeStyle='#e7b18e';ctx.lineWidth=1;
+ ctx.beginPath();ctx.arc(-14,-83,3,Math.PI*.6,Math.PI*1.55);ctx.stroke();
+ // 肌肉与皮肤交界的柔和阴影
+ ctx.globalAlpha=.22;ctx.fillStyle='#10182d';
+ ctx.beginPath();ctx.ellipse(0,-29,17,3,0,0,Math.PI*2);ctx.fill();
+ ctx.globalAlpha=1;
  // 肌肉边缘、服装缝线与鞋面反光
  ctx.globalAlpha=.72;rect(-18,-65,2,27,'#d8f5ff');rect(-16,-68,25,2,'#ffffff');
  rect(14,-63,2,12,'#ffffff');rect(6,-28,3,22,'#ffffff');
