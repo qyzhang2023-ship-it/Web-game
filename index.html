@@ -212,12 +212,28 @@ function drawFighter(f){
  };
  // 地面投影与脚下接触阴影
  ctx.globalAlpha=.3;ctx.fillStyle='#080d1c';ctx.beginPath();ctx.ellipse(2,7,31,8,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
- // 后侧腿：暗面、膝盖与鞋底分层
- shade(-16,-29,13,29,dark,'#20283d',dark);
- rect(-17,-17,14,7,main);rect(-20,-3,18,7,'#182238');rect(-18,-5,14,3,'#d6e5f5');
- // 前侧腿
- shade(4,-29,14,29,dark,'#34415c',main);
- rect(5,-17,13,7,main);rect(2,-3,21,7,'#172238');rect(5,-6,14,3,'#f4d28a');
+ // 腿部动作：踢击时抬起前腿，支撑腿保持弯曲承重
+ if(f.attack>0&&f.attackType==='kick'){
+   // 后侧支撑腿微屈，脚掌牢牢踩地
+   shade(-17,-28,14,25,dark,'#34415c',dark);
+   rect(-19,-12,13,7,main);rect(-22,-4,21,8,'#172238');rect(-19,-6,14,3,'#d6e5f5');
+   // 前腿从髋部抬起：大腿、小腿、膝关节和鞋尖分段绘制
+   ctx.save();ctx.translate(7,-27);ctx.rotate(-1.12);
+   const thigh=ctx.createLinearGradient(-7,0,7,19);thigh.addColorStop(0,'#fff0d0');thigh.addColorStop(.45,main);thigh.addColorStop(1,dark);
+   ctx.fillStyle=thigh;ctx.fillRect(-7,0,14,20);ctx.fillStyle='#ffffff';ctx.fillRect(-6,2,3,12);
+   ctx.fillStyle='#f0c77c';ctx.fillRect(-6,16,13,7);ctx.fillStyle='#fff0bd';ctx.fillRect(-5,16,8,2);
+   const shin=ctx.createLinearGradient(-5,21,6,39);shin.addColorStop(0,'#fff0d0');shin.addColorStop(.5,main);shin.addColorStop(1,dark);
+   ctx.fillStyle=shin;ctx.fillRect(-5,21,11,18);ctx.fillStyle='#ffffff';ctx.fillRect(-4,23,2,11);
+   ctx.fillStyle='#182238';ctx.fillRect(-7,36,17,9);ctx.fillStyle='#f4d28a';ctx.fillRect(1,36,10,5);
+   ctx.fillStyle='#fff4d0';ctx.fillRect(2,36,7,2);ctx.restore();
+ }else{
+   // 后侧腿
+   shade(-16,-29,13,29,dark,'#20283d',dark);
+   rect(-17,-17,14,7,main);rect(-20,-3,18,7,'#182238');rect(-18,-5,14,3,'#d6e5f5');
+   // 前侧腿
+   shade(4,-29,14,29,dark,'#34415c',main);
+   rect(5,-17,13,7,main);rect(2,-3,21,7,'#172238');rect(5,-6,14,3,'#f4d28a');
+ }
  // 躯干：侧面暗边、主面渐变、胸腹分块
  rect(-21,-65,43,39,dark);
  shade(-18,-67,38,39,'#ffffff',dark);
@@ -241,7 +257,9 @@ function drawFighter(f){
  rect(17,-47,13,8,'#f4d28a');rect(18,-49,8,3,'#fff1c4');
  // 前臂与拳套
  if(f.attack>0&&f.attackType==='kick'){
-   rect(9,-31,24,12,dark);rect(27,-34,30,13,main);rect(52,-36,18,12,'#f4d28a');
+   // 踢腿时手臂自然收在胸前保持平衡，不再出现同时出拳
+   shade(11,-61,12,17,'#fff0d0',main,dark);
+   rect(13,-48,13,9,'#f4d28a');rect(14,-50,8,3,'#fff4d0');
  }else if(f.attack>0){
    const reach=f.attackType==='special'?62:(f.attackType==='cannon'?55:43);
    shade(22,-64,reach,13,'#fff0d0',main,dark);
