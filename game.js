@@ -81,23 +81,28 @@ function update(){
    if(keys.KeyW&&player.onGround&&!player.crouching){player.vy=-11;player.onGround=false}
  }
  if(!player.rolling){
-   const handCannon=keys.KeyI&&keys.KeyL,groundSpike=keys.KeyJ&&keys.KeyL;
-   // 技能输入缓冲：轻按组合键也会保留一小段时间，避免被当前动作/冷却吞掉
-   if(handCannon){bufferedSkill='cannon';bufferedSkillTimer=34;}
-   else if(groundSpike){bufferedSkill='spike';bufferedSkillTimer=34;}
-   if(bufferedSkillTimer>0&&bufferedSkill){
-     if(player.attack<=0&&player.attackRecovery<=0&&player.cooldown<=0){
-       const requested=bufferedSkill;
-       hit(player,cpu,requested);
-       if(player.attack>0){bufferedSkill='';bufferedSkillTimer=0;}
-     }else bufferedSkillTimer--;
+   if(keys.KeyK){
+     // 防御期间禁止攻击，并清除技能缓冲，松开防御后不会突然自动出招
+     bufferedSkill='';bufferedSkillTimer=0;
+   }else{
+     const handCannon=keys.KeyI&&keys.KeyL,groundSpike=keys.KeyJ&&keys.KeyL;
+     // 技能输入缓冲：轻按组合键也会保留一小段时间，避免被当前动作/冷却吞掉
+     if(handCannon){bufferedSkill='cannon';bufferedSkillTimer=34;}
+     else if(groundSpike){bufferedSkill='spike';bufferedSkillTimer=34;}
+     if(bufferedSkillTimer>0&&bufferedSkill){
+       if(player.attack<=0&&player.attackRecovery<=0&&player.cooldown<=0){
+         const requested=bufferedSkill;
+         hit(player,cpu,requested);
+         if(player.attack>0){bufferedSkill='';bufferedSkillTimer=0;}
+       }else bufferedSkillTimer--;
+     }
+     if(!bufferedSkill&&!handCannon&&!groundSpike){
+       if(keys.KeyI)hit(player,cpu,player.crouching?'low':'normal');
+       else if(keys.KeyJ)hit(player,cpu,'kick');
+       else if(keys.KeyL)hit(player,cpu,'special');
+     }
+     if(bufferedSkillTimer<=0)bufferedSkill='';
    }
-   if(!bufferedSkill&& !handCannon&&!groundSpike){
-     if(keys.KeyI)hit(player,cpu,player.crouching?'low':'normal');
-     else if(keys.KeyJ)hit(player,cpu,'kick');
-     else if(keys.KeyL)hit(player,cpu,'special');
-   }
-   if(bufferedSkillTimer<=0)bufferedSkill='';
  }
  updateFighter(player);
  // CPU 会观察玩家动作，并在接近、进攻、防御和跳跃之间切换
