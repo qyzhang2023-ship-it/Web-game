@@ -44,7 +44,7 @@ let energy=100;
 let specialEffects=[],specialFlash=0;
 const SPECIAL_COST=30;
 function fighter(x,color,dark,facing){
- return {x,y:310,vx:0,vy:0,hp:100,color,dark,facing,onGround:true,attack:0,attackType:'',cooldown:0,flash:0,walk:0,aiWait:35,crouching:false,combo:0,comboTimer:0,guardFlash:0,blocking:false,think:0,mode:'approach',reaction:0,rolling:false,rollTimer:0,rollDuration:22,rollProgress:0,rollCooldown:0,rollDir:0,rollInputLock:false};
+ return {x,y:310,vx:0,vy:0,hp:100,color,dark,facing,onGround:true,attack:0,attackType:'',cooldown:0,flash:0,walk:0,aiWait:35,crouching:false,combo:0,comboTimer:0,guardFlash:0,blocking:false,think:0,mode:'approach',reaction:0,rolling:false,rollTimer:0,rollDuration:32,rollProgress:0,rollCooldown:0,rollDir:0,rollInputLock:false};
 }
 function reset(){energy=100;specialEffects=[];specialFlash=0;player=fighter(220,'#55c7ff','#2366b4',1);cpu=fighter(580,'#ff6b75','#a83252',-1);particles=[];frame=0;ended=false;paused=false;message='FIGHT!';messageTimer=80;document.getElementById('pause').textContent='暂停';updateBars()}
 function updateBars(){document.getElementById('playerBar').style.width=player.hp+'%';document.getElementById('cpuBar').style.width=cpu.hp+'%';document.getElementById('energyBar').style.width=energy+'%';document.getElementById('energyText').textContent=Math.floor(energy)+'%'}
@@ -95,7 +95,7 @@ function update(){
  const rollLeft=keys.KeyS&&keys.KeyA,rollRight=keys.KeyS&&keys.KeyD;
  if(!rollLeft&&!rollRight)player.rollInputLock=false;
  if((rollLeft||rollRight)&&!player.rollInputLock&&player.rollCooldown<=0&&!player.rolling){
-   player.rolling=true;player.rollDuration=22;player.rollTimer=player.rollDuration;player.rollProgress=0;player.rollCooldown=54;player.rollDir=rollRight?1:-1;player.facing=player.rollDir;player.vy=0;player.onGround=true;player.vx=player.rollDir*3;player.rollInputLock=true;
+   player.rolling=true;player.rollDuration=32;player.rollTimer=player.rollDuration;player.rollProgress=0;player.rollCooldown=54;player.rollDir=rollRight?1:-1;player.facing=player.rollDir;player.vy=0;player.onGround=true;player.vx=player.rollDir*3;player.attack=0;player.attackType='';player.rollInputLock=true;
    for(let i=0;i<7;i++)particles.push({x:player.x-player.rollDir*(8+i*5),y:306+Math.random()*5,vx:-player.rollDir*(1+Math.random()*2),vy:-Math.random()*1.8,life:13+Math.random()*8,color:i%2?'#b6c4d9':'#e2c99a',size:3+Math.random()*4});
    message=rollRight?'向右翻滚！':'向左翻滚！';messageTimer=18;
  }
@@ -114,12 +114,14 @@ function update(){
    if(moving){player.vx=moving*3.3}
    if(keys.KeyW&&player.onGround&&!player.crouching){player.vy=-11;player.onGround=false}
  }
- const handCannon=keys.KeyI&&keys.KeyK,groundSpike=keys.KeyJ&&keys.KeyK;
- if(handCannon)hit(player,cpu,'cannon');
- else if(groundSpike)hit(player,cpu,'spike');
- else if(keys.KeyI)hit(player,cpu,'normal');
- else if(keys.KeyJ)hit(player,cpu,'kick');
- else if(keys.KeyK)hit(player,cpu,'special');
+ if(!player.rolling){
+   const handCannon=keys.KeyI&&keys.KeyK,groundSpike=keys.KeyJ&&keys.KeyK;
+   if(handCannon)hit(player,cpu,'cannon');
+   else if(groundSpike)hit(player,cpu,'spike');
+   else if(keys.KeyI)hit(player,cpu,'normal');
+   else if(keys.KeyJ)hit(player,cpu,'kick');
+   else if(keys.KeyK)hit(player,cpu,'special');
+ }
  updateFighter(player);
  // CPU 会观察玩家动作，并在接近、进攻、防御和跳跃之间切换
  cpu.aiWait--;
