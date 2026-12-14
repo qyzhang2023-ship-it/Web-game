@@ -45,12 +45,12 @@ function resolveHit(attacker,target,type){
   target.hp=Math.max(0,target.hp-damage);target.flash=guarding?0:12;if(!guarding){
    const isSkill=['special','cannon','spike'].includes(type);
    const isBasic=['normal','kick','low'].includes(type);
-   target.vx=facing*(isSkill?10:(type==='kick'?6:5));
+   target.vx=facing*(isSkill?13:(type==='kick'?8:7));
    if(isBasic){target.hitStreak=target.hitStreakTimer>0?target.hitStreak+1:1;target.hitStreakTimer=110;}
    else{target.hitStreak=0;target.hitStreakTimer=0;}
    if(isSkill||target.hitStreak>=3){
     target.knockedDown=88;target.getUpTimer=0;target.attack=0;target.attackStartup=0;target.attackRecovery=0;target.blocking=false;target.hitStreak=0;target.hitStreakTimer=0;
-    target.vx=facing*(isSkill?11:9);target.vy=-6.5;target.onGround=false;
+    target.vx=facing*(isSkill?15:12);target.vy=-6.5;target.onGround=false;
     message='击倒！';messageTimer=42;
    }
   }
