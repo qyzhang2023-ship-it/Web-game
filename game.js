@@ -27,7 +27,7 @@ function hit(attacker,target,type){
 }
 function resolveHit(attacker,target,type){
  if(!target||target.rolling)return;
- const facing=attacker.attackFacing,range=type==='cannon'?360:(type==='spike'?330:(type==='special'?112:(type==='kick'?86:(type==='low'?78:72))));
+ const facing=attacker.attackFacing,range=type==='cannon'?360:(type==='spike'?330:(type==='special'?112:(type==='kick'?86:(type==='low'?92:72))));
  const inRange=Math.abs(attacker.x-target.x)<range&&Math.sign(target.x-attacker.x)===facing;
  const evaded=((type==='normal'||type==='cannon')&&target.crouching)||(type==='spike'&&!target.onGround),connected=inRange&&!evaded;
  if(['special','cannon','spike'].includes(type)){
@@ -178,11 +178,7 @@ function drawFighter(f){
  // 地面投影与脚下接触阴影
  ctx.globalAlpha=.3;ctx.fillStyle='#080d1c';ctx.beginPath();ctx.ellipse(2,7,31,8,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
  // 腿部动作：踢击时抬起前腿，支撑腿保持弯曲承重
- if(f.attack>0&&f.attackStartup<=0&&f.attackType==='low'){
-   // 蹲下出拳：身体压低，拳头沿水平方向向前打出
-   shade(15,-43,20,11,'#fff0d0',main,dark);
-   rect(28,-45,22,3,'#ffffff');rect(45,-47,12,14,'#f4d28a');rect(47,-48,8,4,'#fff4d0');
- }else if(f.attack>0&&f.attackStartup<=0&&f.attackType==='kick'){
+ if(f.attack>0&&f.attackStartup<=0&&f.attackType==='kick'){
    // 后侧支撑腿微屈，脚掌牢牢踩地
    shade(-17,-28,14,25,dark,'#34415c',dark);
    rect(-19,-12,13,7,main);rect(-22,-4,21,8,'#172238');rect(-19,-6,14,3,'#d6e5f5');
@@ -237,7 +233,11 @@ function drawFighter(f){
  rect(17,-47,13,8,'#f4d28a');rect(18,-49,8,3,'#fff1c4');
  rect(21,-45,3,5,'#9a684d');
  // 前臂与拳套
- if(f.attack>0&&f.attackStartup<=0&&f.attackType==='kick'){
+ if(f.attack>0&&f.attackStartup<=0&&f.attackType==='low'){
+   // 蹲姿低位出拳：手臂从低位向前伸出
+   shade(13,-45,24,12,'#fff0d0',main,dark);
+   rect(28,-47,20,3,'#ffffff');rect(43,-49,13,14,'#f4d28a');rect(45,-50,8,4,'#fff4d0');
+ }else if(f.attack>0&&f.attackStartup<=0&&f.attackType==='kick'){
    // 踢腿时手臂自然收在胸前保持平衡，不再出现同时出拳
    shade(11,-61,12,17,'#fff0d0',main,dark);
    rect(13,-48,13,9,'#f4d28a');rect(14,-50,8,3,'#fff4d0');
