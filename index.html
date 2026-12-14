@@ -25,11 +25,11 @@ html:fullscreen body{min-height:100vh;padding:12px;overflow:auto}html:fullscreen
 <canvas id="game" width="800" height="420" aria-label="像素格斗游戏画面"></canvas>
 <div class="difficulty"><label for="difficulty">电脑难度：</label><select id="difficulty"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option><option value="hell">地狱</option></select></div>
 <div class="controls">
- <div class="panel"><strong>玩家操作</strong><br>A / D：左右移动　W：跳跃　S：下蹲<br>S + A：向左翻滚　S + D：向右翻滚<br>J：手部攻击　I：脚踢　K：能量波<br>J + K：远程手炮（消耗 30 能量）　I + K：地面地刺（消耗 30 能量）<br>L：按住防御（持续消耗能量）　空格：重新开始</div>
+ <div class="panel"><strong>玩家操作</strong><br>A / D：左右移动　W：跳跃　S：下蹲<br>S + A：向左翻滚　S + D：向右翻滚<br>I：手部攻击　J：脚踢　K：能量波<br>J + K：远程手炮（消耗 30 能量）　I + K：地面地刺（消耗 30 能量）<br>L：按住防御（持续消耗能量）　空格：重新开始</div>
  <div class="panel"><strong>战斗提示</strong><br>电脑会追击、后撤、跳跃，也会观察你的攻击并尝试格挡。<br>骗出防御后再用 K 技能反击！</div>
 </div>
 <div class="actions"><button id="restart">重新开始</button><button class="secondary" id="pause">暂停</button><button class="secondary" id="fullscreen">进入全屏</button></div>
-<div class="hint">键盘操作：A/D 移动 · W 跳跃 · S 下蹲 · S+A/D 翻滚 · J 手攻 · I 脚踢 · J+K 手炮 · I+K 地刺 · L 防御 · 空格重新开始</div>
+<div class="hint">键盘操作：A/D 移动 · W 跳跃 · S 下蹲 · S+A/D 翻滚 · I 手攻 · J 脚踢 · I+K 手炮 · J+K 地刺 · L 防御 · 空格重新开始</div>
 </div>
 <script>
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
@@ -114,10 +114,10 @@ function update(){
    if(moving){player.vx=moving*3.3}
    if(keys.KeyW&&player.onGround&&!player.crouching){player.vy=-11;player.onGround=false}
  }
- const handCannon=keys.KeyJ&&keys.KeyK,groundSpike=keys.KeyI&&keys.KeyK;
+ const handCannon=keys.KeyI&&keys.KeyK,groundSpike=keys.KeyJ&&keys.KeyK;
  if(handCannon)hit(player,cpu,'cannon');
  else if(groundSpike)hit(player,cpu,'spike');
- else{if(keys.KeyJ)hit(player,cpu,'normal');if(keys.KeyI)hit(player,cpu,'kick');if(keys.KeyK)hit(player,cpu,'special');}
+ else{if(keys.KeyI)hit(player,cpu,'normal');if(keys.KeyJ)hit(player,cpu,'kick');if(keys.KeyK)hit(player,cpu,'special');}
  updateFighter(player);
  // CPU 会观察玩家动作，并在接近、进攻、防御和跳跃之间切换
  cpu.aiWait--;
