@@ -117,7 +117,9 @@ function update(){
  const handCannon=keys.KeyI&&keys.KeyK,groundSpike=keys.KeyJ&&keys.KeyK;
  if(handCannon)hit(player,cpu,'cannon');
  else if(groundSpike)hit(player,cpu,'spike');
- else{if(keys.KeyI)hit(player,cpu,'normal');if(keys.KeyJ)hit(player,cpu,'kick');if(keys.KeyK)hit(player,cpu,'special');}
+ else if(keys.KeyI)hit(player,cpu,'normal');
+ else if(keys.KeyJ)hit(player,cpu,'kick');
+ else if(keys.KeyK)hit(player,cpu,'special');
  updateFighter(player);
  // CPU 会观察玩家动作，并在接近、进攻、防御和跳跃之间切换
  cpu.aiWait--;
