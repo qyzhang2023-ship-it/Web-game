@@ -11,13 +11,13 @@ let specialEffects=[],specialFlash=0;
 let bufferedSkill='',bufferedSkillTimer=0;
 const SPECIAL_COST=40;
 function fighter(x,color,dark,facing){
- return {x,y:310,vx:0,vy:0,hp:100,color,dark,facing,onGround:true,attack:0,attackType:'',cooldown:0,flash:0,walk:0,aiWait:35,crouching:false,combo:0,comboTimer:0,guardFlash:0,blocking:false,think:0,mode:'approach',reaction:0,rolling:false,rollTimer:0,rollDuration:32,rollProgress:0,rollCooldown:0,rollDir:0,rollInputLock:false,attackStartup:0,attackTarget:null,attackFacing:facing,attackRecovery:0,hitStreak:0,hitStreakTimer:0,knockedDown:0};
+ return {x,y:310,vx:0,vy:0,hp:100,color,dark,facing,onGround:true,attack:0,attackType:'',cooldown:0,flash:0,walk:0,aiWait:35,crouching:false,combo:0,comboTimer:0,guardFlash:0,blocking:false,think:0,mode:'approach',reaction:0,rolling:false,rollTimer:0,rollDuration:32,rollProgress:0,rollCooldown:0,rollDir:0,rollInputLock:false,attackStartup:0,attackTarget:null,attackFacing:facing,attackRecovery:0,hitStreak:0,hitStreakTimer:0,knockedDown:0,getUpTimer:0};
 }
 function reset(){energy=100;specialEffects=[];specialFlash=0;bufferedSkill='';bufferedSkillTimer=0;player=fighter(220,'#55c7ff','#2366b4',1);cpu=fighter(580,'#ff6b75','#a83252',-1);particles=[];frame=0;ended=false;paused=false;message='FIGHT!';messageTimer=80;document.getElementById('pause').textContent='暂停';updateBars()}
 function updateBars(){document.getElementById('playerBar').style.width=player.hp+'%';document.getElementById('cpuBar').style.width=cpu.hp+'%';document.getElementById('energyBar').style.width=energy+'%';document.getElementById('energyText').textContent=Math.floor(energy)+'%'}
 function hit(attacker,target,type){
  if(attacker.cooldown>0||attacker.attack>0||attacker.attackRecovery>0||ended)return;
- if(target.rolling||target.knockedDown>0)return;
+ if(target.rolling||target.knockedDown>0||target.getUpTimer>0)return;
  const skill=['special','cannon','spike'].includes(type);
  if(attacker===player&&skill){if(energy<SPECIAL_COST){message='能量不足！';messageTimer=30;return;}energy-=SPECIAL_COST;updateBars();}
  const startup=type==='cannon'?20:(type==='spike'?18:(type==='special'?16:(type==='kick'?11:8)));
@@ -27,7 +27,7 @@ function hit(attacker,target,type){
  attacker.cooldown=type==='cannon'?78:(type==='spike'?82:(type==='special'?65:(type==='kick'?42:34)));
 }
 function resolveHit(attacker,target,type){
- if(!target||target.rolling)return;
+ if(!target||target.rolling||target.knockedDown>0||target.getUpTimer>0)return;
  const facing=attacker.attackFacing,range=type==='cannon'?360:(type==='spike'?330:(type==='special'?112:(type==='kick'?86:(type==='low'?92:72))));
  const inRange=Math.abs(attacker.x-target.x)<range&&Math.sign(target.x-attacker.x)===facing;
  const evaded=((type==='normal'||type==='cannon')&&target.crouching)||(type==='spike'&&!target.onGround),connected=inRange&&!evaded;
@@ -49,7 +49,7 @@ function resolveHit(attacker,target,type){
    if(isBasic){target.hitStreak=target.hitStreakTimer>0?target.hitStreak+1:1;target.hitStreakTimer=110;}
    else{target.hitStreak=0;target.hitStreakTimer=0;}
    if(isSkill||target.hitStreak>=3){
-    target.knockedDown=88;target.hitStreak=0;target.hitStreakTimer=0;
+    target.knockedDown=88;target.getUpTimer=0;target.attack=0;target.attackStartup=0;target.attackRecovery=0;target.blocking=false;target.hitStreak=0;target.hitStreakTimer=0;
     target.vx=facing*(isSkill?11:9);target.vy=-6.5;target.onGround=false;
     message='击倒！';messageTimer=42;
    }
@@ -62,7 +62,7 @@ function resolveHit(attacker,target,type){
 function updateFighter(f){
  f.x+=f.vx;f.vx*=.78;f.y+=f.vy;f.vy+=.65;
  if(f.y>=310){f.y=310;f.vy=0;f.onGround=true}
- f.x=Math.max(45,Math.min(755,f.x));if(f.cooldown>0)f.cooldown--;if(f.hitStreakTimer>0)f.hitStreakTimer--;else f.hitStreak=0;if(f.knockedDown>0)f.knockedDown--;if(f.attack>0){f.attack--;if(f.attackStartup>0){f.attackStartup--;if(f.attackStartup===0)resolveHit(f,f.attackTarget,f.attackType);}}else if(f.attackRecovery>0){f.attackRecovery--;}if(f.flash>0)f.flash--;if(f.comboTimer>0)f.comboTimer--;else f.combo=0;if(f.guardFlash>0)f.guardFlash--;f.walk+=Math.abs(f.vx)*.12;
+ f.x=Math.max(45,Math.min(755,f.x));if(f.cooldown>0)f.cooldown--;if(f.hitStreakTimer>0)f.hitStreakTimer--;else f.hitStreak=0;if(f.knockedDown>0){f.knockedDown--;f.vx*=.88;if(f.knockedDown===0){f.getUpTimer=28;f.vx=0;f.vy=0;f.onGround=true;}}if(f.getUpTimer>0){f.getUpTimer--;f.vx=0;f.vy=0;f.onGround=true;}if(f.knockedDown>0||f.getUpTimer>0){f.attack=0;f.attackStartup=0;f.attackRecovery=0;}if(f.attack>0){f.attack--;if(f.attackStartup>0){f.attackStartup--;if(f.attackStartup===0)resolveHit(f,f.attackTarget,f.attackType);}}else if(f.attackRecovery>0){f.attackRecovery--;}if(f.flash>0)f.flash--;if(f.comboTimer>0)f.comboTimer--;else f.combo=0;if(f.guardFlash>0)f.guardFlash--;f.walk+=Math.abs(f.vx)*.12;
 }
 function update(){
  if(paused||ended)return;frame++;
@@ -71,7 +71,7 @@ function update(){
  updateBars();
  const rollLeft=keys.KeyS&&keys.KeyA,rollRight=keys.KeyS&&keys.KeyD;
  if(!rollLeft&&!rollRight)player.rollInputLock=false;
- if((rollLeft||rollRight)&&!player.rollInputLock&&player.rollCooldown<=0&&!player.rolling){
+ if((rollLeft||rollRight)&&!player.rollInputLock&&player.rollCooldown<=0&&!player.rolling&&player.knockedDown<=0&&player.getUpTimer<=0){
    player.rolling=true;player.rollDuration=32;player.rollTimer=player.rollDuration;player.rollProgress=0;player.rollCooldown=54;player.rollDir=rollRight?1:-1;player.facing=player.rollDir;player.vy=0;player.onGround=true;player.vx=player.rollDir*3;player.attack=0;player.attackType='';player.rollInputLock=true;
    for(let i=0;i<7;i++)particles.push({x:player.x-player.rollDir*(8+i*5),y:306+Math.random()*5,vx:-player.rollDir*(1+Math.random()*2),vy:-Math.random()*1.8,life:13+Math.random()*8,color:i%2?'#b6c4d9':'#e2c99a',size:3+Math.random()*4});
    message=rollRight?'向右翻滚！':'向左翻滚！';messageTimer=18;
@@ -85,13 +85,13 @@ function update(){
    player.rollTimer--;
    if(player.rollTimer<=0){player.rolling=false;player.rollProgress=1;player.vx=player.rollDir*2.4;}
  }
- else{
+ else if(player.knockedDown<=0&&player.getUpTimer<=0){
    player.crouching=!!keys.KeyS&&player.onGround;
    let moving=0;if(!player.crouching&&keys.KeyA)moving=-1;if(!player.crouching&&keys.KeyD)moving=1;
    if(moving){player.vx=moving*3.3}
    if(keys.KeyW&&player.onGround&&!player.crouching){player.vy=-11;player.onGround=false}
  }
- if(!player.rolling&&player.knockedDown<=0){
+ if(!player.rolling&&player.knockedDown<=0&&player.getUpTimer<=0){
    if(keys.KeyK){
      // 防御期间禁止攻击，并清除技能缓冲，松开防御后不会突然自动出招
      bufferedSkill='';bufferedSkillTimer=0;
@@ -120,7 +120,7 @@ function update(){
  cpu.aiWait--;
  const dist=Math.abs(player.x-cpu.x),dir=Math.sign(player.x-cpu.x);
  const playerThreat=player.attack>0&&dist<105;
- if(cpu.knockedDown<=0&&cpu.aiWait<=0){
+ if(cpu.knockedDown<=0&&cpu.getUpTimer<=0&&cpu.aiWait<=0){
    cpu.blocking=false;
    const ai=difficultySettings[difficulty];
    if(playerThreat&&Math.random()<ai.guard){
@@ -145,7 +145,7 @@ function update(){
    }
    cpu.aiWait=ai.thinkMin+Math.floor(Math.random()*(ai.thinkMax-ai.thinkMin+1));
  }
- if(cpu.mode==='guard'&&cpu.aiWait>0&&playerThreat)cpu.blocking=true;
+ if(cpu.knockedDown>0||cpu.getUpTimer>0){cpu.vx=0;cpu.blocking=false;}if(cpu.mode==='guard'&&cpu.aiWait>0&&playerThreat&&cpu.knockedDown<=0&&cpu.getUpTimer<=0)cpu.blocking=true;
  if(cpu.blocking&&cpu.onGround)cpu.vx*=.7;
  updateFighter(cpu);
  particles=particles.filter(p=>p.life-->0);particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.2});
@@ -224,7 +224,14 @@ function drawFighter(f){
    if(flip)ctx.scale(-1,1);
    ctx.translate(0,-48);ctx.rotate(f.rollDir*f.rollProgress*Math.PI*2);ctx.translate(0,48);ctx.scale(1,squash);
  }else{if(flip)ctx.scale(-1,1);if(f.crouching)ctx.scale(1,.75);}
- if(f.knockedDown>0){ctx.translate(0,-37);ctx.rotate(f===player?1.05:-1.05);ctx.translate(0,37);ctx.globalAlpha=.88;}
+ if(f.knockedDown>0||f.getUpTimer>0){
+   const downProgress=f.knockedDown>0?Math.min(1,(88-f.knockedDown)/13):1;
+   const riseProgress=f.getUpTimer>0?1-f.getUpTimer/28:0;
+   const angle=(f===player?-1:1)*(Math.PI/2)*(1-riseProgress)*downProgress;
+   const lift=f.getUpTimer>0?-Math.sin(riseProgress*Math.PI/2)*34:-Math.sin(downProgress*Math.PI/2)*7;
+   ctx.translate(0,-37+lift);ctx.rotate(angle);ctx.translate(0,37);
+   ctx.globalAlpha=f.getUpTimer>0?.88+riseProgress*.12:.88;
+ }
  const hurt=f.flash>0,main=hurt?'#ffffff':f.color,dark=f.dark;
  const shade=(a,b,c,d,top,bottom)=>{
    const g=ctx.createLinearGradient(a,b,a+c,b+d);g.addColorStop(0,top);g.addColorStop(.48,main);g.addColorStop(1,bottom);
