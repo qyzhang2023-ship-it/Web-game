@@ -199,22 +199,61 @@ function drawFighter(f){
    const squash=1-Math.sin(f.rollProgress*Math.PI)*.16;
    ctx.save();ctx.globalAlpha=.18;ctx.fillStyle=f.color;ctx.translate(-f.rollDir*13,-43);ctx.rotate(f.rollDir*.45);ctx.scale(.88,.82);ctx.fillRect(-17,-96,38,96);ctx.restore();
    if(flip)ctx.scale(-1,1);
-   ctx.translate(0,-48);ctx.rotate(f.rollDir*f.rollProgress*Math.PI*2);ctx.translate(0,48);
-   ctx.scale(1,squash);
+   ctx.translate(0,-48);ctx.rotate(f.rollDir*f.rollProgress*Math.PI*2);ctx.translate(0,48);ctx.scale(1,squash);
  }else{if(flip)ctx.scale(-1,1);if(f.crouching)ctx.scale(1,.75);}
  const hurt=f.flash>0,main=hurt?'#ffffff':f.color,dark=f.dark;
- if(f.guardFlash>0){ctx.globalAlpha=.55;ctx.fillStyle='#8deaff';ctx.fillRect(17,-91,12,68);ctx.globalAlpha=1;}
- ctx.globalAlpha=.28;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,7,28,7,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
- rect(-17,-28,13,29,dark);rect(4,-28,13,29,dark);rect(-20,-3,17,7,main);rect(3,-3,20,7,main);
- rect(-18,-66,38,40,main);rect(-23,-62,48,12,dark);rect(-18,-36,38,7,'#f4d28a');
- rect(-14,-91,29,27,'#f1bd91');rect(-17,-96,34,11,dark);rect(-14,-100,10,8,dark);rect(7,-84,4,4,'#202033');
- rect(12,-62,13,10,main);rect(20,-66,15,12,'#f4d28a');
- if(f.attack>0){
-   if(f.attackType==='kick'){rect(9,-31,24,12,dark);rect(27,-34,30,13,main);rect(52,-36,18,12,'#f4d28a');}
-   const reach=f.attackType==='special'?62:43;
-   rect(25,-61,reach,12,f.attackType==='special'?'#ffe082':'#f4d28a');
-   if(f.attackType==='special'){ctx.globalAlpha=.45;rect(35,-76,reach,42,'#ffe082');ctx.globalAlpha=1}
- }else{rect(17,-57,12,20,main);rect(21,-42,14,9,'#f4d28a')}
+ const shade=(a,b,c,d,top,bottom)=>{
+   const g=ctx.createLinearGradient(a,b,a+c,b+d);g.addColorStop(0,top);g.addColorStop(.48,main);g.addColorStop(1,bottom);
+   ctx.fillStyle=g;ctx.fillRect(a,b,c,d);
+ };
+ // 地面投影与脚下接触阴影
+ ctx.globalAlpha=.3;ctx.fillStyle='#080d1c';ctx.beginPath();ctx.ellipse(2,7,31,8,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+ // 后侧腿：暗面、膝盖与鞋底分层
+ shade(-16,-29,13,29,dark,'#20283d',dark);
+ rect(-17,-17,14,7,main);rect(-20,-3,18,7,'#182238');rect(-18,-5,14,3,'#d6e5f5');
+ // 前侧腿
+ shade(4,-29,14,29,dark,'#34415c',main);
+ rect(5,-17,13,7,main);rect(2,-3,21,7,'#172238');rect(5,-6,14,3,'#f4d28a');
+ // 躯干：侧面暗边、主面渐变、胸腹分块
+ rect(-21,-65,43,39,dark);
+ shade(-18,-67,38,39,'#ffffff',dark);
+ rect(-13,-62,25,5,'#ffffff');rect(-12,-55,10,8,'#ffffff');rect(1,-55,12,8,dark);
+ rect(-10,-45,23,3,'#ffffff');rect(-8,-40,18,5,dark);
+ // 腰带与腰部体积
+ rect(-19,-34,40,8,'#f0c77c');rect(-18,-33,36,3,'#fff0bd');rect(-2,-34,7,8,'#a87848');
+ // 颈部
+ shade(-7,-76,15,12,'#fff0d0','#b87965',dark);
+ // 头部：耳朵、脸部高光与侧面阴影
+ rect(-17,-91,7,13,'#b87965');
+ shade(-14,-96,29,29,'#ffe0b5','#b87965','#8d5d58');
+ rect(-12,-94,19,5,'#fff0d5');rect(-11,-86,10,3,'#ffffff');
+ rect(8,-89,5,4,'#202033');rect(13,-82,3,3,'#a65e59');
+ // 头发/头盔做出前后厚度
+ rect(-18,-101,35,10,dark);rect(-14,-105,23,6,dark);rect(-18,-96,7,6,'#111a31');
+ rect(-13,-100,19,3,'#ffffff');rect(7,-101,8,5,'#10182d');
+ // 肩甲与后臂
+ rect(-25,-68,11,15,dark);rect(-24,-67,8,5,main);rect(-24,-62,5,7,'#ffffff');
+ shade(14,-65,12,24,dark,'#fff0d0',dark);
+ rect(17,-47,13,8,'#f4d28a');rect(18,-49,8,3,'#fff1c4');
+ // 前臂与拳套
+ if(f.attack>0&&f.attackType==='kick'){
+   rect(9,-31,24,12,dark);rect(27,-34,30,13,main);rect(52,-36,18,12,'#f4d28a');
+ }else if(f.attack>0){
+   const reach=f.attackType==='special'?62:(f.attackType==='cannon'?55:43);
+   shade(22,-64,reach,13,'#fff0d0',main,dark);
+   rect(24,-66,Math.max(12,reach-8),3,'#ffffff');
+   rect(22+reach-8,-67,12,15,'#f4d28a');rect(22+reach-7,-68,8,4,'#fff4d0');
+   if(f.attackType==='special'||f.attackType==='cannon'){
+     ctx.globalAlpha=.35;rect(34,-78,reach,42,f.attackType==='cannon'?'#ffb36b':'#ffe082');ctx.globalAlpha=1;
+   }
+ }else{
+   shade(17,-58,13,19,'#fff0d0',main,dark);
+   rect(20,-43,17,10,'#f4d28a');rect(22,-45,10,3,'#fff4d0');rect(30,-42,8,8,'#9a684d');
+ }
+ // 轮廓高光与脚边反光，增强体积
+ ctx.globalAlpha=.75;rect(-18,-65,2,27,'#d8f5ff');rect(-16,-68,25,2,'#ffffff');
+ rect(14,-63,2,12,'#ffffff');rect(6,-28,3,22,'#ffffff');ctx.globalAlpha=1;
+ if(f.guardFlash>0){ctx.globalAlpha=.55;rect(17,-91,12,68,'#8deaff');ctx.globalAlpha=1;}
  ctx.restore();
 }
 function draw(){
