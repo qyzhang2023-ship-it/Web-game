@@ -272,6 +272,9 @@ function drawFighter(f){
    // 踢腿时手臂自然收在胸前保持平衡，不再出现同时出拳
    shade(11,-61,12,17,'#fff0d0',main,dark);
    rect(13,-48,13,9,'#f4d28a');rect(14,-50,8,3,'#fff4d0');
+ }else if(f.attack>0&&f.attackStartup>0){
+   // 攻击前摇：拳头收回、手臂蓄力，让对手看得出即将出招
+   ctx.save();ctx.rotate(-.10);shade(13,-62,15,17,'#fff0d0',main,dark);rect(8,-54,14,9,'#f4d28a');rect(9,-56,9,3,'#fff4d0');ctx.restore();
  }else if(f.attack>0){
    const reach=f.attackType==='special'?62:(f.attackType==='cannon'?55:43);
    shade(22,-64,reach,13,'#fff0d0',main,dark);
