@@ -347,9 +347,9 @@ function drawFighter(f){
  const robeDark=f===player?'#17364f':'#4b202f';
  ctx.save();
  // 长袍主体与下摆
- ctx.fillStyle=robeDark;ctx.beginPath();ctx.moveTo(-18,-70);ctx.lineTo(18,-70);ctx.lineTo(22,-34);ctx.lineTo(28,3);ctx.lineTo(-28,3);ctx.lineTo(-22,-34);ctx.closePath();ctx.fill();
- ctx.fillStyle=robe;ctx.beginPath();ctx.moveTo(-17,-70);ctx.lineTo(17,-70);ctx.lineTo(19,-35);ctx.lineTo(24,1);ctx.lineTo(-24,1);ctx.lineTo(-19,-35);ctx.closePath();ctx.fill();
- ctx.fillStyle=robeLight;ctx.beginPath();ctx.moveTo(-13,-68);ctx.lineTo(-3,-68);ctx.lineTo(0,-34);ctx.lineTo(-7,0);ctx.lineTo(-17,0);ctx.closePath();ctx.fill();
+ ctx.fillStyle=robeDark;ctx.beginPath();ctx.moveTo(-18,-70);ctx.lineTo(18,-70);ctx.lineTo(22,-34);ctx.lineTo(25,-12);ctx.lineTo(13,-8);ctx.lineTo(0,-17);ctx.lineTo(-13,-8);ctx.lineTo(-25,-12);ctx.lineTo(-22,-34);ctx.closePath();ctx.fill();
+ ctx.fillStyle=robe;ctx.beginPath();ctx.moveTo(-17,-70);ctx.lineTo(17,-70);ctx.lineTo(19,-35);ctx.lineTo(21,-14);ctx.lineTo(12,-11);ctx.lineTo(0,-20);ctx.lineTo(-12,-11);ctx.lineTo(-21,-14);ctx.lineTo(-19,-35);ctx.closePath();ctx.fill();
+ ctx.fillStyle=robeLight;ctx.beginPath();ctx.moveTo(-13,-68);ctx.lineTo(-3,-68);ctx.lineTo(0,-34);ctx.lineTo(-7,-12);ctx.lineTo(-17,-12);ctx.closePath();ctx.fill();
  // 交领与内衬
  ctx.fillStyle='#e8d8b4';ctx.beginPath();ctx.moveTo(-9,-72);ctx.lineTo(1,-72);ctx.lineTo(14,-39);ctx.lineTo(7,-34);ctx.lineTo(-8,-57);ctx.closePath();ctx.fill();
  ctx.fillStyle=robeDark;ctx.beginPath();ctx.moveTo(9,-71);ctx.lineTo(17,-69);ctx.lineTo(4,-39);ctx.lineTo(-4,-34);ctx.lineTo(-1,-45);ctx.closePath();ctx.fill();
@@ -368,6 +368,24 @@ function drawFighter(f){
  // 长袍边缘金线
  ctx.strokeStyle='#d8b56d';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-23,-30);ctx.lineTo(-28,3);ctx.moveTo(23,-30);ctx.lineTo(28,3);ctx.stroke();
  ctx.restore();
+ // 露出长袍下的双腿与靴子：裤腿分开，脚掌朝向角色前方
+ const trouser=ctx.createLinearGradient(-15,-24,17,0);
+ trouser.addColorStop(0,'#17243a');trouser.addColorStop(.45,'#34445d');trouser.addColorStop(1,'#111b30');
+ ctx.fillStyle=trouser;
+ ctx.beginPath();ctx.moveTo(-17,-25);ctx.lineTo(-4,-24);ctx.lineTo(-5,-5);ctx.lineTo(-17,-5);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.moveTo(4,-24);ctx.lineTo(17,-25);ctx.lineTo(17,-5);ctx.lineTo(5,-5);ctx.closePath();ctx.fill();
+ // 靴筒、金色护踝与鞋面高光
+ ctx.fillStyle='#182238';ctx.fillRect(-17,-10,12,8);ctx.fillRect(5,-10,13,8);
+ ctx.fillStyle='#d8b56d';ctx.fillRect(-17,-10,12,2);ctx.fillRect(5,-10,13,2);
+ const boot=ctx.createLinearGradient(-18,-3,18,5);
+ boot.addColorStop(0,'#101a2c');boot.addColorStop(.45,'#53627a');boot.addColorStop(1,'#17243a');
+ ctx.fillStyle=boot;
+ ctx.beginPath();ctx.moveTo(-18,-4);ctx.lineTo(-5,-4);ctx.lineTo(-3,2);ctx.lineTo(-5,5);ctx.lineTo(-23,5);ctx.lineTo(-22,1);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.moveTo(5,-4);ctx.lineTo(18,-4);ctx.lineTo(22,1);ctx.lineTo(22,5);ctx.lineTo(4,5);ctx.lineTo(3,2);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#e9d19a';ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.moveTo(-19,1);ctx.lineTo(-7,1);ctx.moveTo(7,1);ctx.lineTo(20,1);ctx.stroke();
+ ctx.strokeStyle='#a9d8e7';ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(-17,-2);ctx.lineTo(-8,-2);ctx.moveTo(8,-2);ctx.lineTo(18,-2);ctx.stroke();
  if(f.guardFlash>0){ctx.globalAlpha=.55;rect(17,-91,12,68,'#8deaff');ctx.globalAlpha=1;}
  ctx.restore();
 }
