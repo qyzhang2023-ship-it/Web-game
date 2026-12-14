@@ -9,15 +9,15 @@ let player,cpu,particles,frame,ended,paused, message, messageTimer;
 let energy=100;
 let specialEffects=[],specialFlash=0;
 let bufferedSkill='',bufferedSkillTimer=0;
-const SPECIAL_COST=30;
+const SPECIAL_COST=40;
 function fighter(x,color,dark,facing){
- return {x,y:310,vx:0,vy:0,hp:100,color,dark,facing,onGround:true,attack:0,attackType:'',cooldown:0,flash:0,walk:0,aiWait:35,crouching:false,combo:0,comboTimer:0,guardFlash:0,blocking:false,think:0,mode:'approach',reaction:0,rolling:false,rollTimer:0,rollDuration:32,rollProgress:0,rollCooldown:0,rollDir:0,rollInputLock:false,attackStartup:0,attackTarget:null,attackFacing:facing,attackRecovery:0};
+ return {x,y:310,vx:0,vy:0,hp:100,color,dark,facing,onGround:true,attack:0,attackType:'',cooldown:0,flash:0,walk:0,aiWait:35,crouching:false,combo:0,comboTimer:0,guardFlash:0,blocking:false,think:0,mode:'approach',reaction:0,rolling:false,rollTimer:0,rollDuration:32,rollProgress:0,rollCooldown:0,rollDir:0,rollInputLock:false,attackStartup:0,attackTarget:null,attackFacing:facing,attackRecovery:0,hitStreak:0,hitStreakTimer:0,knockedDown:0};
 }
 function reset(){energy=100;specialEffects=[];specialFlash=0;bufferedSkill='';bufferedSkillTimer=0;player=fighter(220,'#55c7ff','#2366b4',1);cpu=fighter(580,'#ff6b75','#a83252',-1);particles=[];frame=0;ended=false;paused=false;message='FIGHT!';messageTimer=80;document.getElementById('pause').textContent='暂停';updateBars()}
 function updateBars(){document.getElementById('playerBar').style.width=player.hp+'%';document.getElementById('cpuBar').style.width=cpu.hp+'%';document.getElementById('energyBar').style.width=energy+'%';document.getElementById('energyText').textContent=Math.floor(energy)+'%'}
 function hit(attacker,target,type){
  if(attacker.cooldown>0||attacker.attack>0||attacker.attackRecovery>0||ended)return;
- if(target.rolling)return;
+ if(target.rolling||target.knockedDown>0)return;
  const skill=['special','cannon','spike'].includes(type);
  if(attacker===player&&skill){if(energy<SPECIAL_COST){message='能量不足！';messageTimer=30;return;}energy-=SPECIAL_COST;updateBars();}
  const startup=type==='cannon'?20:(type==='spike'?18:(type==='special'?16:(type==='kick'?11:8)));
@@ -42,7 +42,18 @@ function resolveHit(attacker,target,type){
   let damage=type==='cannon'?20:(type==='spike'?18:(type==='special'?16:(type==='kick'?11:9)));
   if(attacker===player&&type==='normal'){attacker.combo=attacker.comboTimer>0?Math.min(3,attacker.combo+1):1;attacker.comboTimer=85;damage=[0,9,12,15][attacker.combo];}
   if(guarding){damage=Math.max(1,Math.ceil(damage*.2));target.guardFlash=18;message='BLOCK!';messageTimer=22;}
-  target.hp=Math.max(0,target.hp-damage);target.flash=guarding?0:12;if(!guarding)target.vx=facing*(['cannon','spike'].includes(type)?8:(type==='special'?7:(type==='kick'?5:4)));
+  target.hp=Math.max(0,target.hp-damage);target.flash=guarding?0:12;if(!guarding){
+   const isSkill=['special','cannon','spike'].includes(type);
+   const isBasic=['normal','kick','low'].includes(type);
+   target.vx=facing*(isSkill?10:(type==='kick'?6:5));
+   if(isBasic){target.hitStreak=target.hitStreakTimer>0?target.hitStreak+1:1;target.hitStreakTimer=110;}
+   else{target.hitStreak=0;target.hitStreakTimer=0;}
+   if(isSkill||target.hitStreak>=3){
+    target.knockedDown=88;target.hitStreak=0;target.hitStreakTimer=0;
+    target.vx=facing*(isSkill?11:9);target.vy=-6.5;target.onGround=false;
+    message='击倒！';messageTimer=42;
+   }
+  }
   if(guarding){for(let i=0;i<14;i++){const a=Math.random()*Math.PI*2,speed=2+Math.random()*5;particles.push({x:target.x+Math.cos(a)*17,y:target.y-55+Math.sin(a)*22,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:12+Math.random()*10,color:i%2?'#8deaff':'#fff2a6',size:3+Math.random()*4});}message='BLOCK!';messageTimer=22;}
   else{for(let i=0;i<9;i++)particles.push({x:target.x,y:270+Math.random()*50,vx:(Math.random()-.5)*6,vy:(Math.random()-.8)*-5,life:18,color:type==='special'?'#ffe082':'#ffffff',size:5});message=type==='cannon'?'手炮命中！':type==='spike'?'地刺命中！':type==='special'?'SPECIAL HIT!':'HIT!';messageTimer=24;}
   updateBars();if(target.hp<=0){ended=true;message=attacker===player?'YOU WIN!':'CPU WINS!';messageTimer=9999;}
@@ -51,12 +62,12 @@ function resolveHit(attacker,target,type){
 function updateFighter(f){
  f.x+=f.vx;f.vx*=.78;f.y+=f.vy;f.vy+=.65;
  if(f.y>=310){f.y=310;f.vy=0;f.onGround=true}
- f.x=Math.max(45,Math.min(755,f.x));if(f.cooldown>0)f.cooldown--;if(f.attack>0){f.attack--;if(f.attackStartup>0){f.attackStartup--;if(f.attackStartup===0)resolveHit(f,f.attackTarget,f.attackType);}}else if(f.attackRecovery>0){f.attackRecovery--;}if(f.flash>0)f.flash--;if(f.comboTimer>0)f.comboTimer--;else f.combo=0;if(f.guardFlash>0)f.guardFlash--;f.walk+=Math.abs(f.vx)*.12;
+ f.x=Math.max(45,Math.min(755,f.x));if(f.cooldown>0)f.cooldown--;if(f.hitStreakTimer>0)f.hitStreakTimer--;else f.hitStreak=0;if(f.knockedDown>0)f.knockedDown--;if(f.attack>0){f.attack--;if(f.attackStartup>0){f.attackStartup--;if(f.attackStartup===0)resolveHit(f,f.attackTarget,f.attackType);}}else if(f.attackRecovery>0){f.attackRecovery--;}if(f.flash>0)f.flash--;if(f.comboTimer>0)f.comboTimer--;else f.combo=0;if(f.guardFlash>0)f.guardFlash--;f.walk+=Math.abs(f.vx)*.12;
 }
 function update(){
  if(paused||ended)return;frame++;
  if(!player.rolling)player.facing=cpu.x>player.x?1:-1;cpu.facing=player.x>cpu.x?1:-1;
- if(keys.KeyK)energy=Math.max(0,energy-.22);else energy=Math.min(100,energy+.12);
+ if(keys.KeyK)energy=Math.max(0,energy-.22);else energy=Math.min(100,energy+.06);
  updateBars();
  const rollLeft=keys.KeyS&&keys.KeyA,rollRight=keys.KeyS&&keys.KeyD;
  if(!rollLeft&&!rollRight)player.rollInputLock=false;
@@ -80,7 +91,7 @@ function update(){
    if(moving){player.vx=moving*3.3}
    if(keys.KeyW&&player.onGround&&!player.crouching){player.vy=-11;player.onGround=false}
  }
- if(!player.rolling){
+ if(!player.rolling&&player.knockedDown<=0){
    if(keys.KeyK){
      // 防御期间禁止攻击，并清除技能缓冲，松开防御后不会突然自动出招
      bufferedSkill='';bufferedSkillTimer=0;
@@ -109,7 +120,7 @@ function update(){
  cpu.aiWait--;
  const dist=Math.abs(player.x-cpu.x),dir=Math.sign(player.x-cpu.x);
  const playerThreat=player.attack>0&&dist<105;
- if(cpu.aiWait<=0){
+ if(cpu.knockedDown<=0&&cpu.aiWait<=0){
    cpu.blocking=false;
    const ai=difficultySettings[difficulty];
    if(playerThreat&&Math.random()<ai.guard){
@@ -213,6 +224,7 @@ function drawFighter(f){
    if(flip)ctx.scale(-1,1);
    ctx.translate(0,-48);ctx.rotate(f.rollDir*f.rollProgress*Math.PI*2);ctx.translate(0,48);ctx.scale(1,squash);
  }else{if(flip)ctx.scale(-1,1);if(f.crouching)ctx.scale(1,.75);}
+ if(f.knockedDown>0){ctx.translate(0,-37);ctx.rotate(f===player?1.05:-1.05);ctx.translate(0,37);ctx.globalAlpha=.88;}
  const hurt=f.flash>0,main=hurt?'#ffffff':f.color,dark=f.dark;
  const shade=(a,b,c,d,top,bottom)=>{
    const g=ctx.createLinearGradient(a,b,a+c,b+d);g.addColorStop(0,top);g.addColorStop(.48,main);g.addColorStop(1,bottom);
