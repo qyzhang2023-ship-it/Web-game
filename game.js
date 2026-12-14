@@ -341,6 +341,33 @@ function drawFighter(f){
  rect(14,-63,2,12,'#ffffff');rect(6,-28,3,22,'#ffffff');
  ctx.globalAlpha=.55;rect(-10,-32,19,2,'#fff0bd');rect(-17,-15,9,2,'#ffffff');
  ctx.globalAlpha=1;
+ // 古风侠客服饰：交领长袍、宽袖、束腰与飘带
+ const robe=f===player?'#245b78':'#8e3039';
+ const robeLight=f===player?'#5da0ad':'#d36a55';
+ const robeDark=f===player?'#17364f':'#4b202f';
+ ctx.save();
+ // 长袍主体与下摆
+ ctx.fillStyle=robeDark;ctx.beginPath();ctx.moveTo(-18,-70);ctx.lineTo(18,-70);ctx.lineTo(22,-34);ctx.lineTo(28,3);ctx.lineTo(-28,3);ctx.lineTo(-22,-34);ctx.closePath();ctx.fill();
+ ctx.fillStyle=robe;ctx.beginPath();ctx.moveTo(-17,-70);ctx.lineTo(17,-70);ctx.lineTo(19,-35);ctx.lineTo(24,1);ctx.lineTo(-24,1);ctx.lineTo(-19,-35);ctx.closePath();ctx.fill();
+ ctx.fillStyle=robeLight;ctx.beginPath();ctx.moveTo(-13,-68);ctx.lineTo(-3,-68);ctx.lineTo(0,-34);ctx.lineTo(-7,0);ctx.lineTo(-17,0);ctx.closePath();ctx.fill();
+ // 交领与内衬
+ ctx.fillStyle='#e8d8b4';ctx.beginPath();ctx.moveTo(-9,-72);ctx.lineTo(1,-72);ctx.lineTo(14,-39);ctx.lineTo(7,-34);ctx.lineTo(-8,-57);ctx.closePath();ctx.fill();
+ ctx.fillStyle=robeDark;ctx.beginPath();ctx.moveTo(9,-71);ctx.lineTo(17,-69);ctx.lineTo(4,-39);ctx.lineTo(-4,-34);ctx.lineTo(-1,-45);ctx.closePath();ctx.fill();
+ // 宽袖轮廓
+ ctx.fillStyle=robe;ctx.beginPath();ctx.moveTo(-20,-68);ctx.lineTo(-29,-62);ctx.lineTo(-34,-43);ctx.lineTo(-23,-39);ctx.lineTo(-13,-57);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.moveTo(18,-68);ctx.lineTo(29,-62);ctx.lineTo(34,-43);ctx.lineTo(23,-39);ctx.lineTo(13,-57);ctx.closePath();ctx.fill();
+ ctx.strokeStyle=robeLight;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-27,-44);ctx.lineTo(-22,-41);ctx.moveTo(27,-44);ctx.lineTo(22,-41);ctx.stroke();
+ // 腰封、玉扣与衣襟纹样
+ ctx.fillStyle='#d6b36b';ctx.fillRect(-21,-37,42,6);ctx.fillStyle='#f2d99a';ctx.fillRect(-20,-37,40,2);
+ ctx.fillStyle='#f3dfaa';ctx.fillRect(-3,-38,7,8);ctx.fillStyle='#6d9b91';ctx.fillRect(-1,-36,3,4);
+ ctx.strokeStyle=robeLight;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-12,-60);ctx.lineTo(-5,-48);ctx.lineTo(-10,-42);ctx.moveTo(13,-59);ctx.lineTo(7,-49);ctx.stroke();
+ // 发髻、发带与束发飘带
+ ctx.fillStyle='#171827';ctx.beginPath();ctx.arc(0,-103,7,0,Math.PI*2);ctx.fill();ctx.fillRect(-4,-109,8,9);
+ ctx.fillStyle='#d8b56d';ctx.fillRect(-9,-100,18,3);
+ ctx.fillStyle=robe;ctx.beginPath();ctx.moveTo(-5,-101);ctx.lineTo(-14,-96);ctx.lineTo(-24,-91);ctx.lineTo(-13,-94);ctx.lineTo(-3,-98);ctx.fill();
+ // 长袍边缘金线
+ ctx.strokeStyle='#d8b56d';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-23,-30);ctx.lineTo(-28,3);ctx.moveTo(23,-30);ctx.lineTo(28,3);ctx.stroke();
+ ctx.restore();
  if(f.guardFlash>0){ctx.globalAlpha=.55;rect(17,-91,12,68,'#8deaff');ctx.globalAlpha=1;}
  ctx.restore();
 }
