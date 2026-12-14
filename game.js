@@ -8,22 +8,23 @@ difficultySelect.addEventListener('change',()=>{difficulty=difficultySelect.valu
 let player,cpu,particles,frame,ended,paused, message, messageTimer;
 let energy=100;
 let specialEffects=[],specialFlash=0;
+let bufferedSkill='',bufferedSkillTimer=0;
 const SPECIAL_COST=30;
 function fighter(x,color,dark,facing){
  return {x,y:310,vx:0,vy:0,hp:100,color,dark,facing,onGround:true,attack:0,attackType:'',cooldown:0,flash:0,walk:0,aiWait:35,crouching:false,combo:0,comboTimer:0,guardFlash:0,blocking:false,think:0,mode:'approach',reaction:0,rolling:false,rollTimer:0,rollDuration:32,rollProgress:0,rollCooldown:0,rollDir:0,rollInputLock:false,attackStartup:0,attackTarget:null,attackFacing:facing,attackRecovery:0};
 }
-function reset(){energy=100;specialEffects=[];specialFlash=0;player=fighter(220,'#55c7ff','#2366b4',1);cpu=fighter(580,'#ff6b75','#a83252',-1);particles=[];frame=0;ended=false;paused=false;message='FIGHT!';messageTimer=80;document.getElementById('pause').textContent='暂停';updateBars()}
+function reset(){energy=100;specialEffects=[];specialFlash=0;bufferedSkill='';bufferedSkillTimer=0;player=fighter(220,'#55c7ff','#2366b4',1);cpu=fighter(580,'#ff6b75','#a83252',-1);particles=[];frame=0;ended=false;paused=false;message='FIGHT!';messageTimer=80;document.getElementById('pause').textContent='暂停';updateBars()}
 function updateBars(){document.getElementById('playerBar').style.width=player.hp+'%';document.getElementById('cpuBar').style.width=cpu.hp+'%';document.getElementById('energyBar').style.width=energy+'%';document.getElementById('energyText').textContent=Math.floor(energy)+'%'}
 function hit(attacker,target,type){
  if(attacker.cooldown>0||attacker.attack>0||attacker.attackRecovery>0||ended)return;
  if(target.rolling)return;
  const skill=['special','cannon','spike'].includes(type);
  if(attacker===player&&skill){if(energy<SPECIAL_COST){message='能量不足！';messageTimer=30;return;}energy-=SPECIAL_COST;updateBars();}
- const startup=type==='cannon'?20:(type==='spike'?18:(type==='special'?16:(type==='kick'?11:8)));
+ const startup=type==='cannon'?9:(type==='spike'?8:(type==='special'?16:(type==='kick'?11:8)));
  const active=skill?26:(type==='kick'?19:16);
  attacker.attack=active+startup;attacker.attackStartup=startup;attacker.attackTarget=target;attacker.attackType=type;attacker.attackFacing=attacker.facing;
- attacker.attackRecovery=type==='cannon'?30:(type==='spike'?32:(type==='special'?26:0));
- attacker.cooldown=type==='cannon'?78:(type==='spike'?82:(type==='special'?65:(type==='kick'?42:34)));
+ attacker.attackRecovery=type==='cannon'?12:(type==='spike'?14:(type==='special'?26:0));
+ attacker.cooldown=type==='cannon'?42:(type==='spike'?46:(type==='special'?65:(type==='kick'?42:34)));
 }
 function resolveHit(attacker,target,type){
  if(!target||target.rolling)return;
@@ -81,11 +82,22 @@ function update(){
  }
  if(!player.rolling){
    const handCannon=keys.KeyI&&keys.KeyL,groundSpike=keys.KeyJ&&keys.KeyL;
-   if(handCannon)hit(player,cpu,'cannon');
-   else if(groundSpike)hit(player,cpu,'spike');
-   else if(keys.KeyI)hit(player,cpu,player.crouching?'low':'normal');
-   else if(keys.KeyJ)hit(player,cpu,'kick');
-   else if(keys.KeyL)hit(player,cpu,'special');
+   // 技能输入缓冲：轻按组合键也会保留一小段时间，避免被当前动作/冷却吞掉
+   if(handCannon){bufferedSkill='cannon';bufferedSkillTimer=34;}
+   else if(groundSpike){bufferedSkill='spike';bufferedSkillTimer=34;}
+   if(bufferedSkillTimer>0&&bufferedSkill){
+     if(player.attack<=0&&player.attackRecovery<=0&&player.cooldown<=0){
+       const requested=bufferedSkill;
+       hit(player,cpu,requested);
+       if(player.attack>0){bufferedSkill='';bufferedSkillTimer=0;}
+     }else bufferedSkillTimer--;
+   }
+   if(!bufferedSkill&& !handCannon&&!groundSpike){
+     if(keys.KeyI)hit(player,cpu,player.crouching?'low':'normal');
+     else if(keys.KeyJ)hit(player,cpu,'kick');
+     else if(keys.KeyL)hit(player,cpu,'special');
+   }
+   if(bufferedSkillTimer<=0)bufferedSkill='';
  }
  updateFighter(player);
  // CPU 会观察玩家动作，并在接近、进攻、防御和跳跃之间切换
