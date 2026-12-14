@@ -286,9 +286,8 @@ function drawFighter(f){
  }
  // 立体光照层：用明暗渐变塑造肩、胸、腹和四肢的球面体积
  const ovalLight=(cx,cy,rx,ry,inner,outer,alpha=1)=>{
-   ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=ctx.createRadialGradient(cx-rx*.28,cy-ry*.38,1,cx,cy,Math.max(rx,ry));
-   ctx.fillStyle=ctx.createRadialGradient(cx-rx*.28,cy-ry*.38,1,cx,cy,Math.max(rx,ry));
-   ctx.fillStyle.addColorStop(0,inner);ctx.fillStyle.addColorStop(1,outer);
+   ctx.save();ctx.globalAlpha=alpha;const glow=ctx.createRadialGradient(cx-rx*.28,cy-ry*.38,1,cx,cy,Math.max(rx,ry));
+   glow.addColorStop(0,inner);glow.addColorStop(1,outer);ctx.fillStyle=glow;
    ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.restore();
  };
  // 肩峰与胸肌的圆润高光、下缘投影
