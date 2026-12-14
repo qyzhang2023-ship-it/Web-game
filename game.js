@@ -20,11 +20,11 @@ function hit(attacker,target,type){
  if(target.rolling)return;
  const skill=['special','cannon','spike'].includes(type);
  if(attacker===player&&skill){if(energy<SPECIAL_COST){message='能量不足！';messageTimer=30;return;}energy-=SPECIAL_COST;updateBars();}
- const startup=type==='cannon'?9:(type==='spike'?8:(type==='special'?16:(type==='kick'?11:8)));
+ const startup=type==='cannon'?20:(type==='spike'?18:(type==='special'?16:(type==='kick'?11:8)));
  const active=skill?26:(type==='kick'?19:16);
  attacker.attack=active+startup;attacker.attackStartup=startup;attacker.attackTarget=target;attacker.attackType=type;attacker.attackFacing=attacker.facing;
  attacker.attackRecovery=type==='cannon'?12:(type==='spike'?14:(type==='special'?26:0));
- attacker.cooldown=type==='cannon'?42:(type==='spike'?46:(type==='special'?65:(type==='kick'?42:34)));
+ attacker.cooldown=type==='cannon'?78:(type==='spike'?82:(type==='special'?65:(type==='kick'?42:34)));
 }
 function resolveHit(attacker,target,type){
  if(!target||target.rolling)return;
@@ -139,6 +139,28 @@ function update(){
 }
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function drawSpecialEffects(){
+ // 手炮与地刺蓄力动态：环形能量、旋转符纹和聚集粒子
+ [player,cpu].forEach(f=>{
+   if(f.attackStartup<=0||!['cannon','spike'].includes(f.attackType))return;
+   const cannon=f.attackType==='cannon',progress=1-f.attackStartup/(cannon?20:18);
+   const cx=f.x+f.facing*(cannon?25:12),cy=cannon?f.y-59:304;
+   const pulse=1+Math.sin(frame*.42)*.13,base=cannon?19:15;
+   ctx.save();ctx.globalAlpha=.35+progress*.4;
+   ctx.strokeStyle=cannon?'#ffb36b':'#ffcf78';ctx.lineWidth=2+progress*2;
+   ctx.beginPath();ctx.ellipse(cx,cy,base*pulse,base*.55*pulse,frame*.08,0,Math.PI*2);ctx.stroke();
+   ctx.globalAlpha=.75;ctx.strokeStyle=cannon?'#fff0a6':'#fff4c2';ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(cx,cy,base+7+Math.sin(frame*.65)*4,frame*.12,frame*.12+Math.PI*1.35);ctx.stroke();
+   for(let i=0;i<5;i++){
+     const a=frame*.13+i*Math.PI*2/5,orbit=base+5+Math.sin(frame*.3+i)*3;
+     const px=cx+Math.cos(a)*orbit,py=cy+Math.sin(a)*orbit*.58;
+     ctx.globalAlpha=.45+Math.sin(frame*.5+i)*.3;
+     ctx.fillStyle=cannon?(i%2?'#fff2a6':'#ff985c'):(i%2?'#fff2a6':'#ffbd65');
+     ctx.beginPath();ctx.arc(px,py,2+progress*2,0,Math.PI*2);ctx.fill();
+   }
+   ctx.globalAlpha=.3+progress*.35;ctx.fillStyle=cannon?'#ffb36b':'#ffcf78';
+   ctx.beginPath();ctx.arc(cx,cy,5+progress*8+Math.sin(frame*.7)*2,0,Math.PI*2);ctx.fill();
+   ctx.restore();
+ });
  specialEffects.forEach(fx=>{
    const progress=1-fx.life/fx.maxLife,fade=Math.min(1,fx.life/5);
    ctx.save();
