@@ -104,7 +104,11 @@ function update(){
      cpu.mode='retreat';cpu.vx=-dir*2.2;
    }else if(dist<105){
      cpu.mode='attack';
-     if(Math.random()<ai.attackSpecial)hit(cpu,player,'special');
+     if(player.crouching){
+       // 玩家蹲下时，CPU不再使用普通手部攻击，改用踢腿或技能
+       if(Math.random()<ai.attackSpecial)hit(cpu,player,'special');
+       else hit(cpu,player,'kick');
+     }else if(Math.random()<ai.attackSpecial)hit(cpu,player,'special');
      else if(Math.random()<.38)hit(cpu,player,'kick');
      else hit(cpu,player,'normal');
    }else{
