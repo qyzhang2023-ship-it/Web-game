@@ -284,6 +284,31 @@ function drawFighter(f){
    shade(17,-58,13,19,'#fff0d0',main,dark);
    rect(20,-43,17,10,'#f4d28a');rect(22,-45,10,3,'#fff4d0');rect(30,-42,8,8,'#9a684d');
  }
+ // 立体光照层：用明暗渐变塑造肩、胸、腹和四肢的球面体积
+ const ovalLight=(cx,cy,rx,ry,inner,outer,alpha=1)=>{
+   ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=ctx.createRadialGradient(cx-rx*.28,cy-ry*.38,1,cx,cy,Math.max(rx,ry));
+   ctx.fillStyle=ctx.createRadialGradient(cx-rx*.28,cy-ry*.38,1,cx,cy,Math.max(rx,ry));
+   ctx.fillStyle.addColorStop(0,inner);ctx.fillStyle.addColorStop(1,outer);
+   ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ };
+ // 肩峰与胸肌的圆润高光、下缘投影
+ ovalLight(-15,-63,9,7,'#fff4d8','#6b7890',.48);
+ ovalLight(9,-63,10,7,'#fff0d0','#172238',.42);
+ ovalLight(-5,-56,12,5,'#ffffff','#26334a',.30);
+ ovalLight(8,-56,10,5,'#fff0d0','#26334a',.26);
+ // 腹直肌中央受光、两侧腹斜肌压暗
+ ctx.globalAlpha=.35;
+ const absGlow=ctx.createLinearGradient(-7,-45,8,-37);absGlow.addColorStop(0,'#fff6d9');absGlow.addColorStop(.5,'#ffffff');absGlow.addColorStop(1,'#34415c');
+ ctx.fillStyle=absGlow;ctx.fillRect(-7,-45,15,9);
+ ctx.globalAlpha=.4;ctx.fillStyle='#111a2b';ctx.fillRect(-19,-54,3,15);ctx.fillRect(16,-54,3,15);
+ // 手臂与大腿的纵向明暗过渡，增强肌肉的圆柱感
+ const limbGlow=ctx.createLinearGradient(-5,0,8,0);limbGlow.addColorStop(0,'#182238');limbGlow.addColorStop(.32,'#fff0d0');limbGlow.addColorStop(.62,main);limbGlow.addColorStop(1,dark);
+ ctx.globalAlpha=.34;ctx.fillStyle=limbGlow;ctx.fillRect(-25,-67,8,14);ctx.fillRect(14,-65,12,20);
+ ctx.fillRect(-15,-27,10,23);ctx.fillRect(5,-27,10,23);
+ // 头部轮廓光与颈部投影，让脸部从背景中凸显
+ ctx.globalAlpha=.32;ctx.fillStyle='#fff2d5';ctx.fillRect(-13,-93,3,17);ctx.fillRect(-7,-75,12,2);
+ ctx.globalAlpha=.42;ctx.fillStyle='#3b2938';ctx.fillRect(-5,-77,12,3);ctx.fillRect(-7,-68,13,3);
+ ctx.globalAlpha=1;
  // 肌肉边缘、服装缝线与鞋面反光
  ctx.globalAlpha=.72;rect(-18,-65,2,27,'#d8f5ff');rect(-16,-68,25,2,'#ffffff');
  rect(14,-63,2,12,'#ffffff');rect(6,-28,3,22,'#ffffff');
